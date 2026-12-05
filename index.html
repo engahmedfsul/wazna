@@ -26,6 +26,12 @@
         <p>أدخل بياناتك الأساسية لنبني لك خطة تناسب جسمك ونشاطك</p>
       </header>
 
+      <aside class="coach-card" aria-label="شرح المدرب">
+        <span class="guide-badge">مدربك</span>
+        <h2 class="coach-title">ليش نحتاج هالبيانات؟</h2>
+        <p class="coach-text">عشان نعرف كم طاقة يحرقها جسمك باليوم. ما تحتاج تحفظ معادلة ولا تعرف السعرات الحين. اكتب أرقامك صح، والخطوة الجاية نحولها إلى كم تاكل وكم تشرب وكم تمشي.</p>
+      </aside>
+
       <div id="step1Alert" class="coral-alert hidden">يرجى تعبئة جميع الحقول بأرقام صحيحة للمتابعة</div>
 
       <div class="white-card">
@@ -94,6 +100,14 @@
         </div>
         <span class="maintain-badge" id="maintainCaloriesBadge">٠ سعرة</span>
       </div>
+
+      <aside class="coach-card" aria-label="شرح السعرات">
+        <span class="guide-badge">مدربك</span>
+        <h2 class="coach-title">وش معنى الرقم هذا؟</h2>
+        <p class="coach-text" id="step2CoachText"></p>
+        <ul class="coach-points" id="step2CoachPoints"></ul>
+        <button type="button" class="primary-yellow-btn coach-ask-btn" id="step2AskCoachBtn">اسأل المدرب عن نقطة ثانية</button>
+      </aside>
 
       <h2 class="section-label">١. اختر هدف الخطة</h2>
       <div class="select-cards" id="goalCardsGroup">
@@ -184,6 +198,12 @@
         <p>حدد وزنك المستهدف لنجهز لوحة متابعتك اليومية</p>
       </header>
 
+      <aside class="coach-card" aria-label="شرح الهدف">
+        <span class="guide-badge">مدربك</span>
+        <h2 class="coach-title">كيف تقرأ هدفك</h2>
+        <p class="coach-text" id="step3CoachText">اكتب الوزن اللي تبيه. المدة تحت تقدير. اللي يغيّر وزنك فعلياً هو التزامك بسعرات خطتك أسبوع بعد أسبوع.</p>
+      </aside>
+
       <div id="step3Alert" class="coral-alert hidden">يرجى إدخال وزن مستهدف صحيح</div>
 
       <div class="white-card">
@@ -241,6 +261,7 @@
           </div>
           <span class="greeting-label" id="greetingText">مساء الخير</span>
         </header>
+        <p class="home-coach-line" id="homeCoachLine"></p>
 
         <!-- البطاقة الرئيسية الصفراء -->
         <div class="hero-card">
@@ -257,6 +278,13 @@
           <p class="hero-footer" id="heroRemainingText">باقي ١٣,٠ كجم على هدفك</p>
         </div>
 
+        <aside class="coach-card" aria-label="خطة الأسبوع">
+          <span class="guide-badge">خطة هالأسبوع</span>
+          <p class="coach-text" id="homeWeekLead"></p>
+          <ul class="coach-points" id="homeWeekList"></ul>
+          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachHomeBtn">اسأل المدرب يشرحها</button>
+        </aside>
+
         <!-- شريط المجموع الأسبوعي ومربعات التواريخ -->
         <div class="calendar-section">
           <div class="selected-day-bar">
@@ -272,9 +300,10 @@
             <span class="guide-badge">احتياجاتك المطلوبة لخطتك</span>
           </div>
           <p class="guide-targets" id="guideTargetsSummary">٣,٤ لتر ماء · ١٠,٠٠٠ خطوة · ٨ ساعات نوم</p>
-          <p class="guide-desc">
-            هذه الأرقام محسوبة لبياناتك لتمشي على الخطة الصحيحة. وعشان يكون حسابك وتقدمك أدق، اضغط على كل بطاقة وسجّل أرقامك يدوياً كل يوم.
+          <p class="guide-desc" id="guideDesc">
+            السعرات هي طاقة أكلك لليوم كامل. سجّل وجباتك عشان تشوف المتبقي، وسجّل الماء والخطوات والنوم من البطاقات. بعد ٧ أيام حدّث وزنك في تقدمي.
           </p>
+          <button type="button" id="openCoachFromGuide" class="guide-action-btn guide-action-btn-ghost">اسأل المدرب يشرحها</button>
           <button type="button" id="dismissGuideBtn" class="guide-action-btn">فهمت، ببدأ أسجل</button>
         </div>
 
@@ -308,7 +337,7 @@
         <div class="info-card">
           <div class="info-text">
             <strong>غداء اليوم: كبسة دجاج</strong>
-            <p>أضف سلطة وخلّها موزونة</p>
+            <p id="quickMealHint">أضف سلطة وخلّها موزونة</p>
           </div>
           <button type="button" class="charcoal-btn" id="quickAddMealBtn">أضف</button>
         </div>
@@ -320,6 +349,13 @@
           <h1 id="mealsHeaderTitle">وجباتي اليوم</h1>
           <p id="mealsHeaderSubtitle">تابع سعراتك المتبقية من خطتك المعتمدة</p>
         </header>
+
+        <aside class="coach-card" aria-label="شرح سعرات الوجبات">
+          <span class="guide-badge">مدربك</span>
+          <h2 class="coach-title">كيف تقرأ السعرات هنا</h2>
+          <p class="coach-text" id="mealsCoachText"></p>
+          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachMealsBtn">اسأل المدرب عن نقطة ثانية</button>
+        </aside>
 
         <div class="hero-card">
           <div class="hero-top">
@@ -365,6 +401,13 @@
           <h1>تقدمي وخطتي</h1>
           <p>سجّل تطور وزنك ليتحدث مسار تقدمك وتوصياتك</p>
         </header>
+
+        <aside class="coach-card" aria-label="طريقة تسجيل الوزن">
+          <span class="guide-badge">مدربك</span>
+          <h2 class="coach-title">قبل ما تسجل وزنك</h2>
+          <p class="coach-text">زن نفسك مرة بالأسبوع فقط، الصباح بعد الحمام وقبل الأكل. التسجيل كل يوم يربكك لأن الوزن يطلع وينزل من الماء، مو من الدهون. إذا سجلت، المدرب يعطيك خطة الأسبوع الجاي بأرقامك.</p>
+          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachProgressBtn">اسأل المدرب</button>
+        </aside>
 
         <div class="info-card compact-info">
           <div class="info-text">
@@ -412,6 +455,11 @@
           <span class="feedback-badge" id="feedbackBadge">تحديث الخطة</span>
           <h3 id="feedbackTitle">ممتاز! نزلت ١,٠ كجم</h3>
           <p id="feedbackMessage">تقدم رائع، استمر على خطتك الحالية.</p>
+
+          <div class="coach-week">
+            <h4>وش تسوي الأسبوع الجاي</h4>
+            <ul class="coach-points" id="coachWeekList"></ul>
+          </div>
 
           <div id="plateauActions" class="plateau-actions hidden">
             <button type="button" id="cutCaloriesTipBtn" class="plateau-btn primary">قلّل ١٥٠ سعرة</button>
@@ -474,6 +522,23 @@
       </div>
     </div>
     
+  <div id="coachModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
+    <div class="modal-card coach-modal-card">
+      <div class="modal-head">
+        <h3 id="coachModalTitle">مدربك</h3>
+        <button type="button" class="back-btn" id="closeCoachModalBtn">إغلاق</button>
+      </div>
+      <p class="modal-subtitle">اختر النقطة اللي مو واضحة، والشرح يكون على أرقام خطتك.</p>
+      <div id="coachQuestionList" class="coach-q-list"></div>
+      <div id="coachAnswer" class="hidden">
+        <button type="button" class="text-link-btn coach-back-btn" id="coachBackBtn">رجوع للأسئلة</button>
+        <h3 class="coach-title" id="coachAnswerTitle"></h3>
+        <p class="coach-text" id="coachAnswerBody"></p>
+        <ul class="coach-points" id="coachAnswerPoints"></ul>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

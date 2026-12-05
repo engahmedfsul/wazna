@@ -635,6 +635,115 @@ body {
   cursor: pointer;
 }
 
+.guide-action-btn-ghost {
+  background-color: transparent;
+  color: var(--cream);
+  border: 2px solid var(--cream);
+  margin-bottom: 8px;
+}
+
+.home-coach-line {
+  margin: -8px 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.coach-card {
+  background-color: var(--white);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-info);
+  padding: 16px 18px;
+  margin-top: 14px;
+}
+
+.coach-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 8px 0;
+}
+
+.coach-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--charcoal);
+}
+
+.coach-points {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-points li {
+  background-color: var(--cream);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.coach-ask-btn {
+  margin-top: 12px;
+}
+
+.coach-week {
+  margin-top: 14px;
+}
+
+.coach-week h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.feedback-card .coach-points li {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--cream);
+}
+
+.feedback-card.positive .coach-points li {
+  background-color: rgba(255, 255, 255, 0.55);
+  color: var(--charcoal);
+}
+
+.coach-modal-card {
+  max-height: min(640px, calc(100vh - 48px));
+  overflow: auto;
+}
+
+.coach-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-q-btn {
+  width: 100%;
+  text-align: right;
+  background-color: var(--cream);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-input);
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--charcoal);
+  cursor: pointer;
+}
+
+.coach-q-btn:hover {
+  border-color: var(--charcoal);
+}
+
+.coach-back-btn {
+  margin-bottom: 8px;
+}
+
 /* بطاقات الإحصائيات الثلاث */
 .stats-grid {
   display: grid;
@@ -978,7 +1087,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 100;
+  z-index: 120;
 }
 
 .modal-card {

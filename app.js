@@ -110,6 +110,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let selectedDateKey = todayKey;
   let shouldScrollDatesToEnd = true;
+  let coachHoldAdjustment = false;
+
+  const COACH_QUESTIONS = [
+    { id: 'calories', label: 'وش معنى السعرات؟' },
+    { id: 'split', label: 'كم آكل وكيف أقسم يومي؟' },
+    { id: 'macros', label: 'وش البروتين والكارب والدهون؟' },
+    { id: 'habits', label: 'ليش الماء والخطوات والنوم؟' },
+    { id: 'weigh', label: 'متى أسجل وزني؟' },
+    { id: 'plateau', label: 'إذا ثبت وزني وش أسوي؟' },
+    { id: 'week', label: 'وش خطة الأسبوع الجاي؟' }
+  ];
 
   try {
     const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('wazna_smart_progress_v4');
@@ -220,6 +231,291 @@ document.addEventListener('DOMContentLoaded', () => {
     return { maintain, loss, gain };
   }
 
+  function fillList(el, items) {
+    if (!el) return;
+    el.replaceChildren();
+    items.forEach((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      el.appendChild(li);
+    });
+  }
+
+  function calorieMeaningLead() {
+    const cal = state.dailyTargetCalories;
+    const maintain = state.maintainCalories;
+    const gap = Math.abs(cal - maintain);
+    const who = state.name ? `يا ${state.name}، ` : '';
+    let goalLine = 'هذي نفس طاقة حرقك، عشان وزنك يثبت.';
+    if (state.goal === 'loss') {
+      goalLine = `جسمك يحرق حوالي ${formatArabicInt(maintain)} سعرة، وخطتك أقل بـ ${formatArabicInt(gap)} عشان الدهون تنزل بهدوء.`;
+    } else if (state.goal === 'gain') {
+      goalLine = `جسمك يحرق حوالي ${formatArabicInt(maintain)} سعرة، وخطتك أعلى بـ ${formatArabicInt(gap)} عشان تبني وزن.`;
+    }
+    return `${who}السعرة هي وحدة طاقة الأكل، مو نوع أكل. خطتك ${formatArabicInt(cal)} سعرة لكل اليوم، مو لكل وجبة. ${goalLine}`;
+  }
+
+  function getRecentStats() {
+    const rows = [];
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - i);
+      const key = getLocalDateKey(d);
+      const log = state.dailyLogs[key];
+      rows.push({
+        calories: getDayCalories(key),
+        water: log ? Number(log.waterLiters) || 0 : 0,
+        steps: log ? Number(log.steps) || 0 : 0,
+        sleep: log ? Number(log.sleepHours) || 0 : 0,
+        meals: log && log.meals ? log.meals.length : 0
+      });
+    }
+    const avg = (list, pick) => (list.length ? list.reduce((sum, row) => sum + pick(row), 0) / list.length : 0);
+    const mealDays = rows.filter((row) => row.meals > 0);
+    const waterDays = rows.filter((row) => row.water > 0);
+    const stepDays = rows.filter((row) => row.steps > 0);
+    const sleepDays = rows.filter((row) => row.sleep > 0);
+    return {
+      mealDays: mealDays.length,
+      avgCal: avg(mealDays, (row) => row.calories),
+      waterDays: waterDays.length,
+      avgWater: avg(waterDays, (row) => row.water),
+      stepDays: stepDays.length,
+      avgSteps: avg(stepDays, (row) => row.steps),
+      sleepDays: sleepDays.length,
+      avgSleep: avg(sleepDays, (row) => row.sleep)
+    };
+  }
+
+  function topFocusLine(stats) {
+    const cal = state.dailyTargetCalories;
+    if (stats.mealDays < 3) {
+      return 'سجّل كل وجبة من شاشة وجباتي. بدون تسجيل ما نقدر نوجهك الأسبوع الجاي.';
+    }
+    if (state.goal !== 'gain' && stats.avgCal > cal * 1.1) {
+      return `بالأيام المسجّلة أكلت حوالي ${formatArabicInt(stats.avgCal)} سعرة، أعلى من خطتك. صغّر النشويات في وجبة واحدة وثبّت الباقي.`;
+    }
+    if (stats.avgCal > 0 && stats.avgCal < cal * 0.75) {
+      return `أكلك المسجّل أقل من خطتك. لا تنقص أكثر. كمّل إلى حوالي ${formatArabicInt(cal)} سعرة حتى ما يوقف تقدمك.`;
+    }
+    const bottles = Math.max(1, Math.round(state.targetWaterLiters / 0.5));
+    if (stats.waterDays < 3 || stats.avgWater < state.targetWaterLiters * 0.7) {
+      return `ركّز على الماء: ${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر، حوالي ${toArabicDigits(bottles)} عبوات نص لتر. فرّقها على اليوم.`;
+    }
+    if (stats.stepDays < 3 || stats.avgSteps < state.targetSteps * 0.7) {
+      return `ركّز على الخطوات: ${formatArabicInt(state.targetSteps)}. امشِ ١٠ دقايق بعد كل وجبة.`;
+    }
+    if (stats.sleepDays < 3 || stats.avgSleep + 0.5 < state.targetSleepHours) {
+      return `ركّز على النوم: ${toArabicDigits(state.targetSleepHours)} ساعات. النوم الناقص يرفع جوعك ويصعّب الالتزام.`;
+    }
+    return `كمّل ماء ${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر، و${formatArabicInt(state.targetSteps)} خطوة، ونوم ${toArabicDigits(state.targetSleepHours)} ساعات.`;
+  }
+
+  function kindFromChange(change) {
+    if (Math.abs(change) <= 0.1) {
+      return state.goal === 'maintain' ? 'onTrack' : 'plateau';
+    }
+    if (change < -0.1) return state.goal === 'gain' ? 'offTrack' : 'onTrack';
+    return state.goal === 'gain' ? 'gainOnTrack' : 'offTrack';
+  }
+
+  function inferCoachKind() {
+    const history = state.weightHistory || [];
+    if (history.length < 2) return 'start';
+    const last = Number(history[history.length - 1].weight);
+    const prev = Number(history[history.length - 2].weight);
+    return kindFromChange(Number((last - prev).toFixed(1)));
+  }
+
+  function buildWeekActions(kind) {
+    const cal = state.dailyTargetCalories;
+    const perMeal = Math.max(1, Math.round(cal / 3));
+    const lines = [
+      `كل يوم حوالي ${formatArabicInt(cal)} سعرة، مقسّمة ٣ وجبات، كل وجبة تقريباً ${formatArabicInt(perMeal)} سعرة.`
+    ];
+    lines.push(topFocusLine(getRecentStats()));
+    if (kind === 'plateau') {
+      if (coachHoldAdjustment) {
+        lines.push(`تم تعديل خطتك. سعراتك الآن ${formatArabicInt(cal)} وخطواتك ${formatArabicInt(state.targetSteps)}. ثبّت هذا الأسبوع بدون تعديل ثاني.`);
+      } else if ((state.calorieAdjustment || 0) !== 0 || (state.stepsAdjustment || 0) !== 0) {
+        lines.push('عندك تعديل سابق. ثبّته، وإذا تبي تغيّر شيء زيادة فاختر زر واحد فقط وكمّل عليه ٧ أيام.');
+      } else {
+        lines.push('اختر تعديل واحد فقط من أزرار التقدم، وثبّته ٧ أيام. لا تغيّر الاثنين مع بعض.');
+      }
+    } else if (kind === 'start') {
+      lines.push('هالأسبوع هدفك تتعود على الرقم والتسجيل، مو تكون مثالي كل يوم.');
+    } else if (kind === 'onTrack' || kind === 'gainOnTrack') {
+      lines.push('لا تغيّر السعرات هالأسبوع. الثبات على الرقم هو اللي يطلع النتيجة.');
+    } else {
+      lines.push('لا تقص السعرات ولا ترفعها اليوم. ارجع لنفس خطتك ٧ أيام، وبعدين نقرر.');
+    }
+    lines.push('بعد ٧ أيام زن نفسك الصباح بعد الحمام وقبل الأكل، وسجّله في تقدمي.');
+    return lines;
+  }
+
+  function homeWeekLead(kind) {
+    const meaning = calorieMeaningLead();
+    if (kind === 'plateau') return `الوزن ثبت، وهذا طبيعي. ${meaning} اختر تعديل واحد فقط وثبّته أسبوع.`;
+    if (kind === 'onTrack' || kind === 'gainOnTrack') return `تقدمك بالاتجاه الصح. ${meaning} كمّل نفس الخطة.`;
+    if (kind === 'offTrack') return `الميزان تحرك عكس الهدف. غالباً ماء أو يوم أكل مختلف. ${meaning} ارجع لنفس الرقم ٧ أيام قبل أي تعديل.`;
+    return meaning;
+  }
+
+  function renderStep2Coach() {
+    const text = document.getElementById('step2CoachText');
+    if (!text) return;
+    text.textContent = calorieMeaningLead();
+    const perMeal = Math.max(1, Math.round(state.dailyTargetCalories / 3));
+    const bottles = Math.max(1, Math.round(state.targetWaterLiters / 0.5));
+    fillList(document.getElementById('step2CoachPoints'), [
+      `قسّم اليوم ٣ وجبات، كل وجبة حوالي ${formatArabicInt(perMeal)} سعرة.`,
+      `البروتين ${formatArabicInt(state.protein)} جم: قطعة لحم أو دجاج أو بيض بكل وجبة عشان عضلك يثبت. الكارب طاقة يومك، والدهون جزء صغير ما تلغيها.`,
+      `الماء ${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر، يعني حوالي ${toArabicDigits(bottles)} عبوات نص لتر. الخطوات ${formatArabicInt(state.targetSteps)}، والنوم ${toArabicDigits(state.targetSleepHours)} ساعات.`
+    ]);
+  }
+
+  function renderStep3Coach() {
+    const el = document.getElementById('step3CoachText');
+    if (!el) return;
+    const targetVal = parseFloat(document.getElementById('targetWeightInput').value);
+    const pace = parseFloat(document.getElementById('paceSelect').value) || 0.5;
+    if (!targetVal || targetVal < 30) {
+      el.textContent = 'اكتب الوزن اللي تبيه. المدة تحت تقدير. اللي يغيّر وزنك فعلياً هو التزامك بسعرات خطتك أسبوع بعد أسبوع، مو الوتيرة وحدها.';
+      return;
+    }
+    const diff = Math.abs(state.currentWeight - targetVal);
+    const weeks = Math.max(1, Math.ceil(diff / pace));
+    el.textContent = `الفرق ${toArabicDigits(diff.toFixed(1))} كجم، والتقدير حوالي ${toArabicDigits(weeks)} أسبوع إذا مشيت بثبات. لا تغيّر السعرات كل ما الميزان تحرك يوم. زن مرة بالأسبوع، والمدرب يقول لك الأسبوع الجاي تكمل ولا تعدّل.`;
+  }
+
+  function renderMealsCoach() {
+    const el = document.getElementById('mealsCoachText');
+    if (!el) return;
+    const consumed = getDayCalories(selectedDateKey);
+    const cal = state.dailyTargetCalories;
+    const remaining = Math.max(0, cal - consumed);
+    if (consumed > cal) {
+      el.textContent = `تجاوزت هدف اليوم بـ ${formatArabicInt(consumed - cal)} سعرة. ما تحتاج تجوّع نفسك بكرة. بكرة ارجع لـ ${formatArabicInt(cal)} سعرة وخل الوجبات أصغر.`;
+      return;
+    }
+    el.textContent = `المتبقي ${formatArabicInt(remaining)} سعرة من أصل ${formatArabicInt(cal)}. هذا اللي تقدر تاكله لباقي اليوم، مو رقم زيادة فوق خطتك. كل ما تسجل وجبة ينقص الرقم.`;
+  }
+
+  function applyCoachWeek(kind) {
+    fillList(document.getElementById('homeWeekList'), buildWeekActions(kind));
+    fillList(document.getElementById('coachWeekList'), buildWeekActions(kind));
+    const lead = document.getElementById('homeWeekLead');
+    if (lead) lead.textContent = homeWeekLead(kind);
+    const line = document.getElementById('homeCoachLine');
+    if (line) {
+      line.textContent = `سعرات اليوم ${formatArabicInt(state.dailyTargetCalories)} · هذي طاقة أكلك لليوم كامل، مو لكل وجبة`;
+    }
+  }
+
+  function coachAnswer(id) {
+    const cal = state.dailyTargetCalories;
+    const perMeal = Math.max(1, Math.round(cal / 3));
+    const bottles = Math.max(1, Math.round(state.targetWaterLiters / 0.5));
+    const kind = inferCoachKind();
+    if (id === 'calories') {
+      return {
+        title: 'وش معنى السعرات؟',
+        body: calorieMeaningLead(),
+        points: [
+          'أي أكل له طاقة: رز، لحم، عصير، أو حلويات. السعرة هي مقياس هالطاقة.',
+          `رقمك ${formatArabicInt(cal)} هو مجموع اليوم من أول وجبة لآخر شيء تاكله.`,
+          'إذا ما تعرف الرقم الدقيق لوجبتك، سجّلها باسمها وتقدير قريب. مع الأيام بتصير أوضح.'
+        ]
+      };
+    }
+    if (id === 'split') {
+      return {
+        title: 'كم آكل وكيف أقسم يومي؟',
+        body: `اليوم كامل حوالي ${formatArabicInt(cal)} سعرة. أسهل تقسيم: ٣ وجبات، كل وحدة تقريباً ${formatArabicInt(perMeal)} سعرة.`,
+        points: [
+          'فطور وغداء وعشاء أقرب من بعض، أحسن من وجبة ضخمة وباقي اليوم جوعان.',
+          'إذا بقيت لك سعرات آخر الليل، تقدر تاخذ سناك صغير داخل الرقم، مو زيادة عليه.',
+          'شاشة وجباتي توريك المتبقي. إذا وصل صفر، وقفت لهذا اليوم.'
+        ]
+      };
+    }
+    if (id === 'macros') {
+      return {
+        title: 'وش البروتين والكارب والدهون؟',
+        body: `خطتك: بروتين ${formatArabicInt(state.protein)} جم، كارب ${formatArabicInt(state.carbs)} جم، دهون ${formatArabicInt(state.fats)} جم. الثلاثة مع بعض هي سعراتك، مو أشياء زيادة.`,
+        points: [
+          'البروتين يثبت عضلك. خل بكل وجبة قطعة لحم أو دجاج أو سمك أو بيض.',
+          'الكارب طاقة يومك: رز، خبز، فواكه. ما تحتاج تمنعه.',
+          'الدهون جزء صغير بكل وجبة. إلغاؤها ما يسرّع النتيجة ويصعّب الالتزام.'
+        ]
+      };
+    }
+    if (id === 'habits') {
+      return {
+        title: 'ليش الماء والخطوات والنوم؟',
+        body: 'هالثلاثة ما تستبدل الأكل، لكنها تخليك تمشي على السعرات بدون ما يتعب جسمك أو يزيد جوعك.',
+        points: [
+          `الماء ${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر، حوالي ${toArabicDigits(bottles)} عبوات نص لتر باليوم.`,
+          `الخطوات ${formatArabicInt(state.targetSteps)}. فرّقها: مشي قصير بعد الوجبات أسهل من تجميعها آخر الليل.`,
+          `النوم ${toArabicDigits(state.targetSleepHours)} ساعات. النوم الناقص يرفع الجوع اليوم اللي بعده.`
+        ]
+      };
+    }
+    if (id === 'weigh') {
+      return {
+        title: 'متى أسجل وزني؟',
+        body: 'مرة بالأسبوع، الصباح بعد الحمام وقبل الأكل، وبنفس الملابس تقريباً. هذا يعطي المدرب مقارنة عادلة.',
+        points: [
+          'لا تسجل كل يوم. الميزان يتحرك من الماء والملح حتى لو أكلك مضبوط.',
+          'ادخل تبويب تقدمي واكتب الوزن. المدرب يقارنه بالتسجيل اللي قبله.',
+          'بعدها تطلع لك خطة الأسبوع الجاي: تكمل ولا تعدّل شيء واحد.'
+        ]
+      };
+    }
+    if (id === 'plateau') {
+      return {
+        title: 'إذا ثبت وزني وش أسوي؟',
+        body: state.goal === 'maintain'
+          ? 'إذا هدفك تثبيت الوزن، فالثبات نجاح. كمّل على نفس السعرات.'
+          : 'ثبات الوزن أسبوع أمر طبيعي. ما نغيّر الخطة كل يوم، نختار تعديل واحد ونثبته ٧ أيام.',
+        points: state.goal === 'gain'
+          ? [
+            'في البناء، الثبات يعني الأكل أقل من اللازم أو الحركة أعلى.',
+            'اختر إما رفع ١٥٠ سعرة أو تخفيف الخطوات ١٬٠٠٠. واحد فقط.',
+            'بعد ٧ أيام زن نفسك الصباح وارجع هنا.'
+          ]
+          : [
+            'في النزول، الثبات ما يعني إن الخطة فشلت.',
+            'اختر إما تنقيص ١٥٠ سعرة أو رفع الخطوات ١٬٥٠٠. واحد فقط.',
+            'لا تسوي الاثنين مع بعض، عشان نعرف وش اللي حرّك الوزن.'
+          ]
+      };
+    }
+    return {
+      title: 'وش خطة الأسبوع الجاي؟',
+      body: homeWeekLead(kind),
+      points: buildWeekActions(kind)
+    };
+  }
+
+  function openCoachModal(questionId) {
+    const modal = document.getElementById('coachModal');
+    const list = document.getElementById('coachQuestionList');
+    const answer = document.getElementById('coachAnswer');
+    list.classList.toggle('hidden', Boolean(questionId));
+    answer.classList.toggle('hidden', !questionId);
+    if (questionId) {
+      const data = coachAnswer(questionId);
+      document.getElementById('coachAnswerTitle').textContent = data.title;
+      document.getElementById('coachAnswerBody').textContent = data.body;
+      fillList(document.getElementById('coachAnswerPoints'), data.points);
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function closeCoachModal() {
+    document.getElementById('coachModal').classList.add('hidden');
+  }
+
   const step1El = document.getElementById('step-1');
   const step2El = document.getElementById('step-2');
   const step3El = document.getElementById('step-3');
@@ -293,6 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('reqWaterStep2').textContent = `${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر`;
     document.getElementById('reqStepsStep2').textContent = formatArabicInt(state.targetSteps);
     document.getElementById('reqSleepStep2').textContent = `${toArabicDigits(state.targetSleepHours)} ساعات`;
+    renderStep2Coach();
   }
 
   document.querySelectorAll('.choice-card').forEach((card) => {
@@ -346,6 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('estimatedWeeksLabel').textContent = `المدة المتوقعة: ${toArabicDigits(weeks)} أسابيع`;
     document.getElementById('step3FooterNote').textContent =
       diff < 0.1 ? 'هدفك هو المحافظة على وزنك الحالي' : `باقي ${toArabicDigits(diff.toFixed(1))} كجم على هدفك`;
+    renderStep3Coach();
   }
 
   document.getElementById('targetWeightInput').addEventListener('input', updateStep3Preview);
@@ -374,6 +672,9 @@ document.addEventListener('DOMContentLoaded', () => {
     state.weightHistory = [
       { label: 'وزن البداية', weight: state.currentWeight, note: 'بداية الخطة' }
     ];
+    coachHoldAdjustment = false;
+    document.getElementById('progressFeedbackCard').classList.add('hidden');
+    document.getElementById('plateauActions').classList.add('hidden');
 
     saveState();
     renderMainDashboard();
@@ -464,7 +765,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const bannerEl = document.getElementById('welcomeGuideBanner');
     const reopenBtn = document.getElementById('reopenGuideBtn');
     document.getElementById('guideTargetsSummary').textContent =
-      `${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر ماء · ${formatArabicInt(state.targetSteps)} خطوة · ${toArabicDigits(state.targetSleepHours)} ساعات نوم`;
+      `${formatArabicInt(state.dailyTargetCalories)} سعرة باليوم · ${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر ماء · ${formatArabicInt(state.targetSteps)} خطوة · ${toArabicDigits(state.targetSleepHours)} ساعات نوم`;
+    document.getElementById('guideDesc').textContent =
+      'السعرات هي طاقة أكلك لليوم كامل، مو لكل وجبة. سجّل وجباتك عشان تشوف المتبقي، واضغط بطاقات الماء والخطوات والنوم وسجّل رقمك. بعد ٧ أيام حدّث وزنك في تقدمي عشان المدرب يعطيك خطة الأسبوع اللي بعده.';
 
     bannerEl.classList.toggle('hidden', state.guideDismissed);
     reopenBtn.classList.toggle('hidden', !state.guideDismissed);
@@ -496,6 +799,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('macroProtein').textContent = `${formatArabicInt(state.protein)} جم`;
     document.getElementById('macroCarbs').textContent = `${formatArabicInt(state.carbs)} جم`;
     document.getElementById('macroFats').textContent = `${formatArabicInt(state.fats)} جم`;
+    renderMealsCoach();
+    document.getElementById('quickMealHint').textContent =
+      `حوالي ${formatArabicInt(580)} سعرة. إذا ضفتها تنقص من رصيد اليوم، مو وجبة زيادة فوق الخطة.`;
 
     const listEl = document.getElementById('loggedMealsList');
     if (activeDayLog.meals.length === 0) {
@@ -536,6 +842,8 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `)
       .join('');
+
+    applyCoachWeek(inferCoachKind());
   }
 
   document.getElementById('dismissGuideBtn').addEventListener('click', () => {
@@ -708,6 +1016,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const oldW = state.currentWeight;
     const change = Number((newW - oldW).toFixed(1));
+    coachHoldAdjustment = false;
 
     state.currentWeight = newW;
 
@@ -730,19 +1039,25 @@ document.addEventListener('DOMContentLoaded', () => {
       feedbackBadge.textContent = 'تنبيه ثبات الوزن';
       feedbackTitle.textContent = `وزنك ثبت عند ${toArabicDigits(newW.toFixed(1))} كجم`;
 
-      if (state.goal === 'gain') {
+      if (state.goal === 'maintain') {
+        feedbackCard.classList.add('positive');
+        feedbackBadge.textContent = 'هذا هو الهدف';
+        feedbackTitle.textContent = `وزنك ثابت عند ${toArabicDigits(newW.toFixed(1))} كجم`;
         feedbackMessage.textContent =
-          'وزنك ثبت في مرحلة البناء. لزيادة الكتلة العضلية وتحريك الميزان، اختر أحد التعديلين:';
+          `الثبات هنا نجاح. كمّل على نفس السعرات (${formatArabicInt(state.dailyTargetCalories)} سعرة) والأسبوع الجاي زن بنفس الطريقة.`;
+      } else if (state.goal === 'gain') {
+        feedbackMessage.textContent =
+          'وزنك ثبت في مرحلة البناء. اختر تعديل واحد فقط وثبّته ٧ أيام:';
         cutCaloriesTipBtn.textContent = 'ارفع ١٥٠ سعرة';
         boostStepsTipBtn.textContent = 'قلّل الخطوات ١,٠٠٠';
+        plateauActions.classList.remove('hidden');
       } else {
         feedbackMessage.textContent =
-          'ثبات الوزن أمر طبيعي في رحلة النزول. لكسر الثبات وتحريك الحرق، اختر أحد التعديلين على خطتك:';
+          'ثبات الوزن أمر طبيعي. اختر تعديل واحد فقط وثبّته ٧ أيام، ولا تغيّر الاثنين مع بعض:';
         cutCaloriesTipBtn.textContent = 'قلّل ١٥٠ سعرة';
         boostStepsTipBtn.textContent = 'ارفع الخطوات ١,٥٠٠';
+        plateauActions.classList.remove('hidden');
       }
-
-      plateauActions.classList.remove('hidden');
     } else if (change < -0.1) {
       const lost = toArabicDigits(Math.abs(change).toFixed(1));
       feedbackCard.classList.add('positive');
@@ -775,9 +1090,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('updateWeightInput').value = '';
     saveState();
     renderMainDashboard();
+    feedbackCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
   cutCaloriesTipBtn.addEventListener('click', () => {
+    coachHoldAdjustment = true;
     const delta = state.goal === 'gain' ? 150 : -150;
     state.calorieAdjustment = (state.calorieAdjustment || 0) + delta;
     recalculatePlanTargets();
@@ -794,6 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   boostStepsTipBtn.addEventListener('click', () => {
+    coachHoldAdjustment = true;
     const stepDelta = state.goal === 'gain' ? -1000 : 1500;
     state.stepsAdjustment = (state.stepsAdjustment || 0) + stepDelta;
     recalculatePlanTargets();
@@ -813,6 +1131,32 @@ document.addEventListener('DOMContentLoaded', () => {
     state.setupComplete = false;
     saveState();
     showScreen('step-1');
+  });
+
+  const coachQuestionList = document.getElementById('coachQuestionList');
+  COACH_QUESTIONS.forEach((question) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'coach-q-btn';
+    btn.textContent = question.label;
+    btn.addEventListener('click', () => openCoachModal(question.id));
+    coachQuestionList.appendChild(btn);
+  });
+
+  [
+    'step2AskCoachBtn',
+    'openCoachHomeBtn',
+    'openCoachFromGuide',
+    'openCoachMealsBtn',
+    'openCoachProgressBtn'
+  ].forEach((id) => {
+    document.getElementById(id).addEventListener('click', () => openCoachModal());
+  });
+
+  document.getElementById('closeCoachModalBtn').addEventListener('click', closeCoachModal);
+  document.getElementById('coachBackBtn').addEventListener('click', () => openCoachModal());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeCoachModal();
   });
 
   if (state.setupComplete) {
