@@ -216,16 +216,6 @@ body {
   margin: 18px 0 10px;
 }
 
-.maintain-badge {
-  background-color: var(--charcoal);
-  color: var(--cream);
-  padding: 6px 14px;
-  border-radius: var(--r-btn);
-  font-size: 13px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
 .select-cards {
   display: flex;
   flex-direction: column;
@@ -635,114 +625,12 @@ body {
   cursor: pointer;
 }
 
-.guide-action-btn-ghost {
-  background-color: transparent;
-  color: var(--cream);
-  border: 2px solid var(--cream);
-  margin-bottom: 8px;
-}
-
 .home-coach-line {
   margin: -8px 0 16px;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.6;
   color: var(--muted);
-}
-
-.coach-card {
-  background-color: var(--white);
-  border: 1px solid var(--divider);
-  border-radius: var(--r-info);
-  padding: 16px 18px;
-  margin-top: 14px;
-}
-
-.coach-title {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 8px 0;
-}
-
-.coach-text {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--charcoal);
-}
-
-.coach-points {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.coach-points li {
-  background-color: var(--cream);
-  border-radius: 14px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.coach-ask-btn {
-  margin-top: 12px;
-}
-
-.coach-week {
-  margin-top: 14px;
-}
-
-.coach-week h4 {
-  font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.feedback-card .coach-points li {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: var(--cream);
-}
-
-.feedback-card.positive .coach-points li {
-  background-color: rgba(255, 255, 255, 0.55);
-  color: var(--charcoal);
-}
-
-.coach-modal-card {
-  max-height: min(640px, calc(100vh - 48px));
-  overflow: auto;
-}
-
-.coach-q-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.coach-q-btn {
-  width: 100%;
-  text-align: right;
-  background-color: var(--cream);
-  border: 1px solid var(--divider);
-  border-radius: var(--r-input);
-  min-height: 48px;
-  padding: 12px 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--charcoal);
-  cursor: pointer;
-}
-
-.coach-q-btn:hover {
-  border-color: var(--charcoal);
-}
-
-.coach-back-btn {
-  margin-bottom: 8px;
 }
 
 /* بطاقات الإحصائيات الثلاث */
@@ -979,27 +867,6 @@ body {
   border: 2px solid var(--cream);
 }
 
-.macros-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  background-color: var(--white);
-  border-radius: var(--r-input);
-  padding: 12px;
-  text-align: center;
-}
-
-.macros-bar span {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.macros-bar strong {
-  font-size: 15px;
-  font-weight: 700;
-}
-
 .meals-log-wrap {
   margin-top: 18px;
 }
@@ -1079,7 +946,7 @@ body {
   font-weight: 700;
 }
 
-/* ==================== أيقونة المحادثة العائمة والشات ==================== */
+/* ==================== أيقونة المحادثة العائمة وشاشة الشات ==================== */
 .coach-fab {
   position: fixed;
   right: 24px;
@@ -1113,6 +980,13 @@ body {
   display: block;
 }
 
+.coach-modal-card {
+  max-height: min(650px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
 .coach-modal-brand {
   display: flex;
   align-items: center;
@@ -1128,17 +1002,64 @@ body {
   flex-shrink: 0;
 }
 
+.coach-chat-body {
+  min-height: 230px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 14px;
+  margin: 10px 0 12px;
+  background-color: var(--cream);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-input);
+  display: flex;
+  flex-direction: column;
+}
+
+.coach-center-prompts {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coach-prompt-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.coach-top-three {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-top-q-btn {
+  width: 100%;
+  text-align: right;
+  background-color: var(--white);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-input);
+  min-height: 46px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--charcoal);
+  cursor: pointer;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.coach-top-q-btn:hover {
+  border-color: var(--charcoal);
+  background-color: var(--yellow);
+}
+
 .coach-chat-thread {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 220px;
-  overflow-y: auto;
-  margin-bottom: 12px;
-  padding: 10px;
-  background-color: var(--cream);
-  border: 1px solid var(--divider);
-  border-radius: var(--r-input);
 }
 
 .coach-bubble {
@@ -1163,10 +1084,6 @@ body {
   border: 1px solid var(--divider);
 }
 
-.coach-custom-box {
-  margin-top: 8px;
-}
-
 .coach-custom-row {
   display: flex;
   gap: 8px;
@@ -1180,7 +1097,7 @@ body {
 .coach-status-msg {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .coach-ai-settings {
