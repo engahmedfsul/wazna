@@ -41,6 +41,7 @@
     const todayKey = toDateKey(new Date());
     return {
       isConfigured: false,
+      userName: '',
       gender: 'male',
       age: 24,
       height: 172,
@@ -82,6 +83,7 @@
       const merged = {
         ...fallback,
         ...parsed,
+        userName: typeof parsed?.userName === 'string' ? parsed.userName : '',
         dailyLogs: parsed && typeof parsed.dailyLogs === 'object' && parsed.dailyLogs !== null
           ? parsed.dailyLogs
           : fallback.dailyLogs,
@@ -273,6 +275,7 @@
     el.classList.add('hidden');
   }
 
+  const nameInput = document.getElementById('nameInput');
   const ageInput = document.getElementById('ageInput');
   const heightInput = document.getElementById('heightInput');
   const weightInput = document.getElementById('weightInput');
@@ -283,6 +286,7 @@
     document.querySelectorAll('.gender-option').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.gender === state.gender);
     });
+    if (nameInput) nameInput.value = state.userName || '';
     ageInput.value = state.age || '';
     heightInput.value = state.height || '';
     weightInput.value = state.currentWeight || '';
@@ -298,11 +302,16 @@
   });
 
   document.getElementById('toStep2Btn').addEventListener('click', () => {
+    const userName = nameInput ? nameInput.value.trim() : '';
     const age = Number(ageInput.value);
     const height = Number(heightInput.value);
     const weight = Number(weightInput.value);
     const activity = Number(activitySelect.value);
 
+    if (!userName) {
+      showAlert(step1Alert, 'اكتب اسمك أولاً.');
+      return;
+    }
     if (!age || age < 14 || age > 100) {
       showAlert(step1Alert, 'أدخل عمراً صحيحاً بين 14 و100 سنة.');
       return;
@@ -317,6 +326,7 @@
     }
 
     hideAlert(step1Alert);
+    state.userName = userName;
     state.age = age;
     state.height = height;
     state.currentWeight = weight;
@@ -525,7 +535,8 @@
     const weeklyCals = getWeeklyCaloriesTotal(selectedDateKey);
 
     document.getElementById('homeGoalTitle').textContent = GOAL_NAMES[state.goal] || 'خسارة دهون';
-    document.getElementById('homeSubLabel').textContent = `تدريب ${TRAINING_NAMES[state.training] || 'حديد'} • ${formatArabicDateLabel(selectedDateKey)}`;
+    const greetingPrefix = state.userName ? `أهلاً ${state.userName} • ` : '';
+    document.getElementById('homeSubLabel').textContent = `${greetingPrefix}تدريب ${TRAINING_NAMES[state.training] || 'حديد'} • ${formatArabicDateLabel(selectedDateKey)}`;
 
     document.getElementById('heroCurrentWeight').textContent = `${currentW}`;
     document.getElementById('heroRemainingText').textContent = remainingW === 0 ? 'تم الوصول للهدف' : `متبقي ${remainingW} كجم`;
@@ -963,58 +974,107 @@
   function buildLocalCoachReply(question) {
     const q = question.trim();
     const lower = q.toLowerCase();
-    const remaining = Math.max(0, state.dailyTargetCalories - getDayCalories(selectedDateKey));
+    const dayLog = ensureDayLog(selectedDateKey);
+    const remaining = Math.max(0, state.dailyTargetCalories - dayLog.calories);
 
-    if (lower.includes('سعر') || lower.includes('سعرات') || lower.includes('عجز')) {
-      const base = coachAnswer('calories');
+    if (lower.includes('بروتين')) {
       return {
-        title: base.title,
-        body: base.body,
+        title: 'البروتين في خطتك',
+        body: `هدفك اليومي للبروتين ${state.protein} جم. البروتين يدعم الشبع ويحافظ على الكتلة العضلية خصوصاً مع تمرين ${TRAINING_NAMES[state.training] || 'الحديد'}.`,
         points: [
-          `المتبقي لك اليوم: ${remaining} سعرة من أصل ${state.dailyTargetCalories} سعرة.`,
-          ...base.points
+          `وزنك الحالي ${state.currentWeight} كجم وهدفك العام ${GOAL_NAMES[state.goal] || 'خسارة دهون'}.`,
+          'قسّم البروتين على وجباتك الرئيسية بدل تجميعه في وجبة واحدة.'
         ]
       };
     }
-    if (lower.includes('بروتين') || lower.includes('كارب') || lower.includes('دهون') || lower.includes('وجب') || lower.includes('أكل')) {
-      const base = coachAnswer('split');
+
+    if (lower.includes('كارب') || lower.includes('رز') || lower.includes('خبز') || lower.includes('مكرون')) {
       return {
-        title: base.title,
-        body: base.body,
+        title: 'الكارب والطاقة',
+        body: `الكارب المستهدف في خطتك ${state.carbs} جم يومياً. هو مصدر طاقة سريع للتمرين والنشاط اليومي، ولا يلغي نزول الوزن طالما مجموع سعراتك ضمن الهدف.`,
         points: [
-          `المتبقي لك اليوم: ${remaining} سعرة.`,
-          ...base.points
+          `سعراتك اليومية: ${state.dailyTargetCalories} سعرة، والمتبقي اليوم: ${remaining} سعرة.`,
+          'احسب كمية الرز أو الخبز أو المكرونة بدقة لأنها ترفع السعرات بسرعة.'
         ]
       };
     }
-    if (lower.includes('ثبات') || lower.includes('ثبت') || lower.includes('وزن') || lower.includes('ينزل')) {
-      const base = coachAnswer('plateau');
+
+    if (lower.includes('دهون') || lower.includes('زيت') || lower.includes('سمن')) {
       return {
-        title: base.title,
-        body: base.body,
+        title: 'الدهون الصحية والزيوت',
+        body: `الدهون المستهدفة ${state.fats} جم يومياً لدعم الهرمونات والامتصاص. كل ١ جم دهون يساوي ٩ سعرات، لذا نقطة زيت واحدة تفرق.`,
         points: [
-          `وزنك الحالي ${state.currentWeight} كجم وهدفك ${state.targetWeight} كجم.`,
-          ...base.points
+          'انتبه للزيوت والصلصات المضافة أثناء الطبخ أو الجاهزة.',
+          `بقية سعراتك موزعة على البروتين (${state.protein} جم) والكارب (${state.carbs} جم).`
         ]
       };
     }
-    if (lower.includes('خطو') || lower.includes('ماء') || lower.includes('نوم') || lower.includes('تمرين')) {
+
+    if (lower.includes('ماء') || lower.includes('مويه') || lower.includes('عطش')) {
       return {
-        title: 'ملخص أهدافك اليومية',
-        body: `خطتك الحالية (${GOAL_NAMES[state.goal] || 'خسارة دهون'} + ${TRAINING_NAMES[state.training] || 'حديد'}) تعتمد على الاستمرارية اليومية.`,
+        title: 'احتياج الماء اليومي',
+        body: `الماء المستهدف لك ${state.targetWaterLiters} لتر يومياً، والمسجل لليوم المحدّد ${dayLog.waterLiters} لتر.`,
         points: [
-          `الخطوات المطلوبة: ${Number(state.targetSteps).toLocaleString('en-US')} خطوة.`,
-          `الماء: ${state.targetWaterLiters} لتر • النوم: ${state.targetSleepHours} ساعات.`
+          'توزيع شرب الماء على مدار اليوم أفضل من شرب كمية كبيرة دفعة واحدة.',
+          'الترطيب الجيد يقلل الإحساس بالجوع الكاذب ويدعم الأداء.'
+        ]
+      };
+    }
+
+    if (lower.includes('خطو') || lower.includes('مشي') || lower.includes('خطوات')) {
+      return {
+        title: 'هدف الخطوات اليومية',
+        body: `الخطوات المستهدفة ${Number(state.targetSteps).toLocaleString('en-US')} خطوة، والمسجل حالياً ${dayLog.steps.toLocaleString('en-US')} خطوة.`,
+        points: [
+          'المشي اليومي يرفع الصرف الطاقي بدون إجهاد إضافي على المفاصل.',
+          'إضافة ١٥٠٠ إلى ٢٠٠٠ خطوة يومياً خيار عملي عند بطء النزول.'
+        ]
+      };
+    }
+
+    if (lower.includes('نوم') || lower.includes('سهر') || lower.includes('أنام')) {
+      return {
+        title: 'النوم والاستشفاء',
+        body: `النوم المستهدف ${state.targetSleepHours} ساعات يومياً. قلة النوم تزيد الجوع وتضعف الاستشفاء العضلي وتجعل الالتزام أصعب.`,
+        points: [
+          'حاول تثبيت وقت النوم والاستيقاظ قدر الإمكان.',
+          'الاستشفاء الجيد يحسن أداءك في التمرين ويضبط الشهية.'
+        ]
+      };
+    }
+
+    if (lower.includes('حديد') || lower.includes('تمرين') || lower.includes('نادي') || lower.includes('كارديو')) {
+      return {
+        title: `نظام التدريب (${TRAINING_NAMES[state.training] || 'حديد'})`,
+        body: `خطتك الحالية مبنية على (${GOAL_NAMES[state.goal] || 'خسارة دهون'}) مع تدريب (${TRAINING_NAMES[state.training] || 'حديد'}).`,
+        points: [
+          'التدرج في الأداء أو الجهد مع الالتزام بالسعرات أهم من التغيير المستمر للبرنامج.',
+          `المتبقي لك من سعرات اليوم: ${remaining} سعرة.`
+        ]
+      };
+    }
+
+    if (lower.includes('ثبات') || lower.includes('ثبت') || lower.includes('ما ينزل') || lower.includes('واقف')) {
+      return coachAnswer('plateau');
+    }
+
+    if (lower.includes('سعر') || lower.includes('سعرات') || lower.includes('كم آكل') || lower.includes('متبقي')) {
+      return {
+        title: 'السعرات والمتبقي اليوم',
+        body: `هدفك اليومي ${state.dailyTargetCalories} سعرة، استهلكت منها ${dayLog.calories} سعرة والمتبقي ${remaining} سعرة.`,
+        points: [
+          `الماكروز: بروتين ${state.protein} جم • كارب ${state.carbs} جم • دهون ${state.fats} جم.`,
+          'العبرة بالمعدل الأسبوعي والالتزام المستمر وليس بيوم واحد فقط.'
         ]
       };
     }
 
     return {
-      title: 'إجابة كوتش وزنة',
-      body: `بخصوص سؤالك "${q}": ركّز على الالتزام بهدفك اليومي (${state.dailyTargetCalories} سعرة) والوصول لهدف البروتين (${state.protein} جم) مع الحفاظ على الخطوات والماء.`,
+      title: 'جواب سؤالك في وزنة',
+      body: `بخصوص "${q}": ربطنا إجابتك بخطتك الحالية (${GOAL_NAMES[state.goal] || 'خسارة دهون'} • ${state.dailyTargetCalories} سعرة يومياً، وزنك الحالي ${state.currentWeight} كجم وهدفك ${state.targetWeight} كجم).`,
       points: [
-        `المتبقي لك اليوم: ${remaining} سعرة.`,
-        'يمكنك ربط مفتاح Gemini API بالأسفل للحصول على إجابات ذكاء اصطناعي مفصلة.'
+        `المتبقي لك اليوم: ${remaining} سعرة • البروتين المستهدف: ${state.protein} جم.`,
+        'اكتب تفاصيل أكثر أو اربط مفتاح Gemini API في الأسفل إذا أردت إجابة تحليلية موسعة.'
       ]
     };
   }
@@ -1112,7 +1172,7 @@
 
     const prompt = [
       'أنت مدرب لياقة وتغذية عربي مبسط للمبتدئين داخل تطبيق "وزنة". أجب بالعربية بوضوح واختصار عملي دون تعقيد.',
-      `بيانات المستخدم: الهدف=${GOAL_NAMES[state.goal] || state.goal}، التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الهدف=${state.targetWeight} كجم، السعرات اليومية=${state.dailyTargetCalories}، المتبقي اليوم=${remaining}، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المطلوبة=${state.targetSteps}، الماء المطلوب=${state.targetWaterLiters} لتر.`,
+      `بيانات المستخدم: الاسم=${state.userName || 'مستخدم'}، الهدف=${GOAL_NAMES[state.goal] || state.goal}، التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الهدف=${state.targetWeight} كجم، السعرات اليومية=${state.dailyTargetCalories}، المتبقي اليوم=${remaining}، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المطلوبة=${state.targetSteps}، الماء المطلوب=${state.targetWaterLiters} لتر.`,
       historyText ? `سياق المحادثة:\n${historyText}` : '',
       `سؤال المستخدم: ${questionText}`
     ].filter(Boolean).join('\n');
