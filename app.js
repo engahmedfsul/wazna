@@ -1,12 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const entrySplashModal = document.getElementById('entrySplashModal');
+  const entrySplashModal = document.getElementById('entrySplashModal');
   const closeSplashBtn = document.getElementById('closeSplashBtn');
   if (closeSplashBtn && entrySplashModal) {
     closeSplashBtn.addEventListener('click', () => {
       entrySplashModal.classList.add('hidden');
     });
   }
+
   const STORAGE_KEY = 'wazna_calendar_v5';
+  const GEMINI_KEY_STORAGE = 'wazna_gemini_api_key_v1';
+  const GEMINI_MODEL = 'gemini-3.8-flash';
 
   function toArabicDigits(value) {
     const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -150,6 +153,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } catch {
     localStorage.removeItem(STORAGE_KEY);
+  }
+
+  function getSavedGeminiKey() {
+    try {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  function setSavedGeminiKey(key) {
+    try {
+      const cleaned = String(key || '').trim();
+      if (cleaned) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, cleaned);
+      } else {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      }
+    } catch {
+      // تجاهل أخطاء التخزين المحلي في المتصفحات المقيدة
+    }
   }
 
   function getDayLog(dateKey) {
@@ -497,17 +521,101 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  function buildLocalCoachReply(questionText) {
+    const remaining = Math.max(0, state.dailyTargetCalories - getDayCalories(selectedDateKey));
+    return {
+      title: 'رد المدرب على سؤالك',
+      body: `بناءً على خطتك الحالية (${formatArabicInt(state.dailyTargetCalories)} سعرة يومياً، والمتبقي اليوم ${formatArabicInt(remaining)} سعرة)، ركّز على إتمام البروتين (${formatArabicInt(state.protein)} جم) والماء (${toArabicDigits(state.targetWaterLiters.toFixed(1))} لتر) قبل أي تغيير كبير.`,
+      points: [
+        `سؤالك: ${questionText}`,
+        'الثبات على الخطة أسبوع كامل أوضح من الحكم على يوم واحد.',
+        'يمكنك حفظ مفتاح Gemini API في الإعدادات بالأسفل لتفعيل الإجابات الذكية المفتوحة.'
+      ]
+    };
+  }
+
+  async function askCoachWithGemini(questionText) {
+    const apiKey = getSavedGeminiKey();
+    if (!apiKey) {
+      return { reply: buildLocalCoachReply(questionText), usedAi: false };
+    }
+
+    const remaining = Math.max(0, state.dailyTargetCalories - getDayCalories(selectedDateKey));
+    const prompt = [
+      'أنت مدرب لياقة وتغذية عربي مبسط للمبتدئين داخل تطبيق "وزنة". أجب بالعربية بوضوح واختصار عملي دون تعقيد.',
+      `بيانات المستخدم: الهدف=${GOAL_NAMES[state.goal] || state.goal}، التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الهدف=${state.targetWeight} كجم، السعرات اليومية=${state.dailyTargetCalories}، المتبقي اليوم=${remaining}، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المطلوبة=${state.targetSteps}، الماء المطلوب=${state.targetWaterLiters} لتر.`,
+      `سؤال المستخدم: ${questionText}`
+    ].join('\n');
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('تعذر الاتصال بواجهة Gemini، تحقق من صحة المفتاح أو الشبكة.');
+    }
+
+    const data = await response.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!text) {
+      throw new Error('لم يرد نموذج Gemini بنص واضح.');
+    }
+
+    return {
+      reply: {
+        title: 'إجابة كوتش وزنة (Gemini)',
+        body: text,
+        points: []
+      },
+      usedAi: true
+    };
+  }
+
+  function showCoachAnswerView(data) {
+    const list = document.getElementById('coachQuestionList');
+    const answer = document.getElementById('coachAnswer');
+    list.classList.add('hidden');
+    answer.classList.remove('hidden');
+    document.getElementById('coachAnswerTitle').textContent = data.title;
+    document.getElementById('coachAnswerBody').textContent = data.body;
+    fillList(document.getElementById('coachAnswerPoints'), data.points || []);
+  }
+
+  function setCoachStatus(msg) {
+    const statusEl = document.getElementById('coachStatusMsg');
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      return;
+    }
+    statusEl.textContent = msg;
+    statusEl.classList.remove('hidden');
+  }
+
   function openCoachModal(questionId) {
     const modal = document.getElementById('coachModal');
     const list = document.getElementById('coachQuestionList');
     const answer = document.getElementById('coachAnswer');
+    const keyInput = document.getElementById('geminiApiKeyInput');
+    if (keyInput) {
+      keyInput.value = getSavedGeminiKey();
+    }
+    setCoachStatus(
+      getSavedGeminiKey()
+        ? 'وضع Gemini API مفعّل على جهازك للأسئلة المباشرة.'
+        : 'يعمل المدرب الآن بالردود المدمجة؛ أضف مفتاح Gemini API اختيارياً للأسئلة المفتوحة.'
+    );
+
     list.classList.toggle('hidden', Boolean(questionId));
     answer.classList.toggle('hidden', !questionId);
     if (questionId) {
-      const data = coachAnswer(questionId);
-      document.getElementById('coachAnswerTitle').textContent = data.title;
-      document.getElementById('coachAnswerBody').textContent = data.body;
-      fillList(document.getElementById('coachAnswerPoints'), data.points);
+      showCoachAnswerView(coachAnswer(questionId));
     }
     modal.classList.remove('hidden');
   }
@@ -685,7 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderDateBoxes() {
     const stripEl = document.getElementById('datesStrip');
     const daysToShow = 15;
-    let html = '';
+    stripEl.replaceChildren();
 
     for (let offset = daysToShow - 1; offset >= 0; offset--) {
       const d = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - offset);
@@ -696,21 +804,43 @@ document.addEventListener('DOMContentLoaded', () => {
       const calText = eatenCal > 0 ? formatArabicInt(eatenCal) : '٠';
       const isSelected = key === selectedDateKey;
 
-      html += `
-        <button type="button" class="date-box ${isSelected ? 'active' : ''}" data-date="${key}">
-          <span class="date-cal-row ${eatenCal > 0 ? 'has-cal' : ''}" dir="ltr">
-            <span class="date-cal-num">${calText}</span>
-            <span class="date-cal-unit">cal</span>
-          </span>
-          <strong class="date-num">${dayNumArabic}</strong>
-          <span class="date-weekday">${weekdayName}</span>
-        </button>
-      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `date-box ${isSelected ? 'active' : ''}`;
+      btn.dataset.date = key;
+
+      const calRow = document.createElement('span');
+      calRow.className = `date-cal-row ${eatenCal > 0 ? 'has-cal' : ''}`;
+      calRow.dir = 'ltr';
+
+      const calNum = document.createElement('span');
+      calNum.className = 'date-cal-num';
+      calNum.textContent = calText;
+
+      const calUnit = document.createElement('span');
+      calUnit.className = 'date-cal-unit';
+      calUnit.textContent = 'cal';
+
+      calRow.append(calNum, calUnit);
+
+      const dateNumEl = document.createElement('strong');
+      dateNumEl.className = 'date-num';
+      dateNumEl.textContent = dayNumArabic;
+
+      const weekdayEl = document.createElement('span');
+      weekdayEl.className = 'date-weekday';
+      weekdayEl.textContent = weekdayName;
+
+      btn.append(calRow, dateNumEl, weekdayEl);
+      btn.addEventListener('click', () => {
+        selectedDateKey = key;
+        shouldScrollDatesToEnd = false;
+        renderMainDashboard();
+      });
+
+      stripEl.appendChild(btn);
     }
 
-    stripEl.innerHTML = html;
-
-    // تحديث المجموع الأسبوعي والاستهلاك الأسبوعي أعلى المربعات
     const weeklyTarget = state.dailyTargetCalories * 7;
     const weeklyConsumed = getWeeklyCalories(selectedDateKey);
 
@@ -721,14 +851,6 @@ document.addEventListener('DOMContentLoaded', () => {
     weeklyPillEl.textContent = `أكلت أسبوعياً: ${formatArabicInt(weeklyConsumed)} سعرة`;
     weeklyPillEl.classList.toggle('over-limit', weeklyConsumed > weeklyTarget);
 
-    stripEl.querySelectorAll('.date-box').forEach((box) => {
-      box.addEventListener('click', () => {
-        selectedDateKey = box.dataset.date;
-        shouldScrollDatesToEnd = false;
-        renderMainDashboard();
-      });
-    });
-
     if (shouldScrollDatesToEnd) {
       const activeBox = stripEl.querySelector('.date-box.active');
       if (activeBox) {
@@ -736,6 +858,72 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       shouldScrollDatesToEnd = false;
     }
+  }
+
+  function renderLoggedMealsList(meals) {
+    const listEl = document.getElementById('loggedMealsList');
+    listEl.replaceChildren();
+
+    if (!meals || meals.length === 0) {
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'logged-item';
+
+      const emptyLabel = document.createElement('span');
+      emptyLabel.textContent = 'لا توجد وجبات مسجلة في هذا اليوم';
+
+      const emptyCal = document.createElement('span');
+      emptyCal.textContent = '٠ سعرة';
+
+      emptyRow.append(emptyLabel, emptyCal);
+      listEl.appendChild(emptyRow);
+      return;
+    }
+
+    meals.forEach((m) => {
+      const row = document.createElement('div');
+      row.className = 'logged-item';
+
+      const mealName = document.createElement('span');
+      mealName.textContent = m.name;
+
+      const mealCal = document.createElement('strong');
+      mealCal.textContent = `${formatArabicInt(m.calories)} سعرة`;
+
+      row.append(mealName, mealCal);
+      listEl.appendChild(row);
+    });
+  }
+
+  function renderWeightHistoryList(historyItems) {
+    const historyEl = document.getElementById('weightHistoryList');
+    historyEl.replaceChildren();
+
+    historyItems
+      .slice()
+      .reverse()
+      .forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'logged-item';
+
+        const leftWrap = document.createElement('div');
+        const weightEl = document.createElement('strong');
+        weightEl.textContent = `${toArabicDigits(Number(item.weight).toFixed(1))} كجم`;
+
+        const labelEl = document.createElement('span');
+        labelEl.style.display = 'block';
+        labelEl.style.fontSize = '12px';
+        labelEl.style.color = 'var(--muted)';
+        labelEl.textContent = item.label;
+
+        leftWrap.append(weightEl, labelEl);
+
+        const tagEl = document.createElement('span');
+        tagEl.className = 'history-tag';
+        tagEl.textContent = item.note;
+
+        row.append(leftWrap, tagEl);
+        historyEl.appendChild(row);
+      });
   }
 
   // ==================== المرحلة ٤: الشاشة الرئيسية والتقدم الذكي ====================
@@ -803,14 +991,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('quickMealHint').textContent =
       `حوالي ${formatArabicInt(580)} سعرة. إذا ضفتها تنقص من رصيد اليوم، مو وجبة زيادة فوق الخطة.`;
 
-    const listEl = document.getElementById('loggedMealsList');
-    if (activeDayLog.meals.length === 0) {
-      listEl.innerHTML = '<div class="logged-item"><span>لا توجد وجبات مسجلة في هذا اليوم</span><span>٠ سعرة</span></div>';
-    } else {
-      listEl.innerHTML = activeDayLog.meals
-        .map((m) => `<div class="logged-item"><span>${m.name}</span><strong>${formatArabicInt(m.calories)} سعرة</strong></div>`)
-        .join('');
-    }
+    renderLoggedMealsList(activeDayLog.meals);
 
     document.getElementById('progressSummaryPlan').textContent =
       `${GOAL_NAMES[state.goal]} · ${TRAINING_NAMES[state.training]}`;
@@ -824,25 +1005,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('reqStepsProgress').textContent = formatArabicInt(state.targetSteps);
     document.getElementById('reqSleepProgress').textContent = `${toArabicDigits(state.targetSleepHours)} ساعات`;
 
-    const historyEl = document.getElementById('weightHistoryList');
     const historyItems = state.weightHistory && state.weightHistory.length > 0
       ? state.weightHistory
       : [{ label: 'الوزن المسجل', weight: state.currentWeight, note: 'الحالي' }];
 
-    historyEl.innerHTML = historyItems
-      .slice()
-      .reverse()
-      .map((item) => `
-        <div class="logged-item">
-          <div>
-            <strong>${toArabicDigits(Number(item.weight).toFixed(1))} كجم</strong>
-            <span style="display:block; font-size:12px; color:var(--muted);">${item.label}</span>
-          </div>
-          <span class="history-tag">${item.note}</span>
-        </div>
-      `)
-      .join('');
-
+    renderWeightHistoryList(historyItems);
     applyCoachWeek(inferCoachKind());
   }
 
@@ -1152,6 +1319,61 @@ document.addEventListener('DOMContentLoaded', () => {
   ].forEach((id) => {
     document.getElementById(id).addEventListener('click', () => openCoachModal());
   });
+
+  const askCustomCoachBtn = document.getElementById('askCustomCoachBtn');
+  const coachCustomInput = document.getElementById('coachCustomInput');
+  if (askCustomCoachBtn && coachCustomInput) {
+    askCustomCoachBtn.addEventListener('click', async () => {
+      const q = coachCustomInput.value.trim();
+      if (!q) {
+        setCoachStatus('اكتب سؤالك أولاً قبل الضغط على زر اسأل.');
+        return;
+      }
+
+      askCustomCoachBtn.disabled = true;
+      setCoachStatus(getSavedGeminiKey() ? 'جاري إرسال سؤالك إلى Gemini...' : 'جاري تجهيز رد المدرب...');
+
+      try {
+        const result = await askCoachWithGemini(q);
+        showCoachAnswerView(result.reply);
+        setCoachStatus(
+          result.usedAi
+            ? 'تم توليد الرد عبر Gemini بناءً على بيانات خطتك الحالية.'
+            : 'تم عرض رد محلي؛ أضف مفتاح Gemini API في الإعدادات لتفعيل الذكاء التوليدي.'
+        );
+      } catch (err) {
+        const fallback = buildLocalCoachReply(q);
+        showCoachAnswerView(fallback);
+        setCoachStatus(err?.message || 'تعذر الاتصال بـ Gemini؛ تم عرض الرد المحلي.');
+      } finally {
+        askCustomCoachBtn.disabled = false;
+      }
+    });
+  }
+
+  const saveGeminiKeyBtn = document.getElementById('saveGeminiKeyBtn');
+  const clearGeminiKeyBtn = document.getElementById('clearGeminiKeyBtn');
+  const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+
+  if (saveGeminiKeyBtn && geminiApiKeyInput) {
+    saveGeminiKeyBtn.addEventListener('click', () => {
+      const val = geminiApiKeyInput.value.trim();
+      setSavedGeminiKey(val);
+      setCoachStatus(
+        val
+          ? 'تم حفظ مفتاح Gemini API محلياً على متصفحك.'
+          : 'لم يتم إدخال مفتاح؛ سيعمل المدرب بالردود المدمجة.'
+      );
+    });
+  }
+
+  if (clearGeminiKeyBtn && geminiApiKeyInput) {
+    clearGeminiKeyBtn.addEventListener('click', () => {
+      geminiApiKeyInput.value = '';
+      setSavedGeminiKey('');
+      setCoachStatus('تم حذف مفتاح Gemini API من المتصفح.');
+    });
+  }
 
   document.getElementById('closeCoachModalBtn').addEventListener('click', closeCoachModal);
   document.getElementById('coachBackBtn').addEventListener('click', () => openCoachModal());
