@@ -514,14 +514,14 @@
 
   </div>
 <!-- نافذة الدخول الترحيبية -->
-    <div id="entrySplashModal" class="modal-backdrop" role="dialog" aria-modal="true">
-      <div class="splash-card">
-        <span class="guide-badge">وزنة</span>
-        <h2 class="splash-title">غير صحي بس تنحف</h2>
-        <button type="button" id="closeSplashBtn" class="primary-yellow-btn">دخول</button>
-      </div>
+  <div id="entrySplashModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="splash-card">
+      <span class="guide-badge">وزنة</span>
+      <h2 class="splash-title">غير صحي بس تنحف</h2>
+      <button type="button" id="closeSplashBtn" class="primary-yellow-btn">دخول</button>
     </div>
-    
+  </div>
+
   <div id="coachModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
     <div class="modal-card coach-modal-card">
       <div class="modal-head">
@@ -536,6 +536,27 @@
         <p class="coach-text" id="coachAnswerBody"></p>
         <ul class="coach-points" id="coachAnswerPoints"></ul>
       </div>
+
+      <div class="coach-custom-box">
+        <label for="coachCustomInput">أو اسأل المدرب سؤالك مباشرة</label>
+        <div class="coach-custom-row">
+          <input type="text" id="coachCustomInput" placeholder="مثال: وش آكل بعد التمرين؟" />
+          <button type="button" class="charcoal-btn" id="askCustomCoachBtn">اسأل</button>
+        </div>
+        <p class="coach-status-msg hidden" id="coachStatusMsg"></p>
+      </div>
+
+      <details class="coach-ai-settings">
+        <summary>ربط ذكاء اصطناعي (Gemini API - اختياري)</summary>
+        <div class="form-group">
+          <label for="geminiApiKeyInput">مفتاح Gemini API (يُحفظ على جهازك فقط)</label>
+          <input type="password" id="geminiApiKeyInput" placeholder="AIza..." autocomplete="off" />
+        </div>
+        <div class="coach-ai-actions">
+          <button type="button" class="outline-charcoal-btn no-margin" id="saveGeminiKeyBtn">حفظ المفتاح</button>
+          <button type="button" class="text-link-btn" id="clearGeminiKeyBtn">حذف المفتاح</button>
+        </div>
+      </details>
     </div>
   </div>
 
