@@ -999,6 +999,7 @@ body {
   border: 2px solid var(--charcoal);
   border-radius: 50%;
   background-color: var(--yellow);
+  object-fit: cover;
   flex-shrink: 0;
 }
 
