@@ -114,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedDateKey = todayKey;
   let shouldScrollDatesToEnd = true;
   let coachHoldAdjustment = false;
+  let coachChatHistory = [];
 
   const COACH_QUESTIONS = [
     { id: 'calories', label: 'وش معنى السعرات؟' },
@@ -194,10 +195,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return log.meals.reduce((sum, m) => sum + (Number(m.calories) || 0), 0);
   }
 
-  // حساب مجموع السعرات المستهلكة خلال الأسبوع (من الأحد إلى السبت)
   function getWeeklyCalories(dateKey) {
     const d = parseDateKey(dateKey);
-    const dayOfWeek = d.getDay(); // 0 = الأحد .. 6 = السبت
+    const dayOfWeek = d.getDay();
     const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dayOfWeek);
     let total = 0;
 
@@ -534,6 +534,36 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  function formatReplyAsText(reply) {
+    const extra = reply.points && reply.points.length
+      ? `\n• ${reply.points.join('\n• ')}`
+      : '';
+    return `${reply.title}: ${reply.body}${extra}`;
+  }
+
+  function renderCoachChatThread() {
+    const threadEl = document.getElementById('coachChatThread');
+    if (!threadEl) return;
+    threadEl.replaceChildren();
+
+    coachChatHistory.forEach((msg) => {
+      const bubble = document.createElement('div');
+      bubble.className = `coach-bubble ${msg.role === 'user' ? 'user' : 'bot'}`;
+      bubble.textContent = msg.text;
+      threadEl.appendChild(bubble);
+    });
+
+    threadEl.scrollTop = threadEl.scrollHeight;
+  }
+
+  function pushCoachChatMessage(role, text) {
+    coachChatHistory.push({ role, text });
+    if (coachChatHistory.length > 24) {
+      coachChatHistory = coachChatHistory.slice(-24);
+    }
+    renderCoachChatThread();
+  }
+
   async function askCoachWithGemini(questionText) {
     const apiKey = getSavedGeminiKey();
     if (!apiKey) {
@@ -541,11 +571,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const remaining = Math.max(0, state.dailyTargetCalories - getDayCalories(selectedDateKey));
+    const recentHistory = coachChatHistory
+      .slice(-6)
+      .map((m) => `${m.role === 'user' ? 'المستخدم' : 'المدرب'}: ${m.text}`)
+      .join('\n');
+
     const prompt = [
       'أنت مدرب لياقة وتغذية عربي مبسط للمبتدئين داخل تطبيق "وزنة". أجب بالعربية بوضوح واختصار عملي دون تعقيد.',
       `بيانات المستخدم: الهدف=${GOAL_NAMES[state.goal] || state.goal}، التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الهدف=${state.targetWeight} كجم، السعرات اليومية=${state.dailyTargetCalories}، المتبقي اليوم=${remaining}، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المطلوبة=${state.targetSteps}، الماء المطلوب=${state.targetWaterLiters} لتر.`,
+      recentHistory ? `سياق المحادثة الأخير:\n${recentHistory}` : '',
       `سؤال المستخدم: ${questionText}`
-    ].join('\n');
+    ].filter(Boolean).join('\n');
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(endpoint, {
@@ -608,14 +644,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     setCoachStatus(
       getSavedGeminiKey()
-        ? 'وضع Gemini API مفعّل على جهازك للأسئلة المباشرة.'
-        : 'يعمل المدرب الآن بالردود المدمجة؛ أضف مفتاح Gemini API اختيارياً للأسئلة المفتوحة.'
+        ? 'وضع Gemini API مفعّل على جهازك'
+        : 'الردود المدمجة مفعّلة (مفتاح Gemini اختياري)'
     );
+
+    if (coachChatHistory.length === 0) {
+      pushCoachChatMessage(
+        'bot',
+        `حياك ${state.name ? `يا ${state.name}` : 'في وزنة'}. اسألني عن السعرات، وجباتك، أو خطة الأسبوع الجاي.`
+      );
+    } else {
+      renderCoachChatThread();
+    }
 
     list.classList.toggle('hidden', Boolean(questionId));
     answer.classList.toggle('hidden', !questionId);
     if (questionId) {
-      showCoachAnswerView(coachAnswer(questionId));
+      const data = coachAnswer(questionId);
+      showCoachAnswerView(data);
     }
     modal.classList.remove('hidden');
   }
@@ -1306,9 +1352,19 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.type = 'button';
     btn.className = 'coach-q-btn';
     btn.textContent = question.label;
-    btn.addEventListener('click', () => openCoachModal(question.id));
+    btn.addEventListener('click', () => {
+      const data = coachAnswer(question.id);
+      pushCoachChatMessage('user', question.label);
+      pushCoachChatMessage('bot', formatReplyAsText(data));
+      openCoachModal(question.id);
+    });
     coachQuestionList.appendChild(btn);
   });
+
+  const floatingCoachFab = document.getElementById('floatingCoachFab');
+  if (floatingCoachFab) {
+    floatingCoachFab.addEventListener('click', () => openCoachModal());
+  }
 
   [
     'step2AskCoachBtn',
@@ -1317,36 +1373,47 @@ document.addEventListener('DOMContentLoaded', () => {
     'openCoachMealsBtn',
     'openCoachProgressBtn'
   ].forEach((id) => {
-    document.getElementById(id).addEventListener('click', () => openCoachModal());
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', () => openCoachModal());
+    }
   });
 
-  const askCustomCoachBtn = document.getElementById('askCustomCoachBtn');
+  const coachChatForm = document.getElementById('coachChatForm');
   const coachCustomInput = document.getElementById('coachCustomInput');
-  if (askCustomCoachBtn && coachCustomInput) {
-    askCustomCoachBtn.addEventListener('click', async () => {
+  const askCustomCoachBtn = document.getElementById('askCustomCoachBtn');
+
+  if (coachChatForm && coachCustomInput && askCustomCoachBtn) {
+    coachChatForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
       const q = coachCustomInput.value.trim();
       if (!q) {
-        setCoachStatus('اكتب سؤالك أولاً قبل الضغط على زر اسأل.');
+        setCoachStatus('اكتب سؤالك أولاً قبل الإرسال.');
         return;
       }
 
+      coachCustomInput.value = '';
+      pushCoachChatMessage('user', q);
       askCustomCoachBtn.disabled = true;
       setCoachStatus(getSavedGeminiKey() ? 'جاري إرسال سؤالك إلى Gemini...' : 'جاري تجهيز رد المدرب...');
 
       try {
         const result = await askCoachWithGemini(q);
         showCoachAnswerView(result.reply);
+        pushCoachChatMessage('bot', formatReplyAsText(result.reply));
         setCoachStatus(
           result.usedAi
-            ? 'تم توليد الرد عبر Gemini بناءً على بيانات خطتك الحالية.'
-            : 'تم عرض رد محلي؛ أضف مفتاح Gemini API في الإعدادات لتفعيل الذكاء التوليدي.'
+            ? 'تم توليد الرد عبر Gemini بناءً على بيانات خطتك.'
+            : 'تم عرض رد محلي (أضف مفتاح Gemini للردود المفتوحة).'
         );
       } catch (err) {
         const fallback = buildLocalCoachReply(q);
         showCoachAnswerView(fallback);
+        pushCoachChatMessage('bot', formatReplyAsText(fallback));
         setCoachStatus(err?.message || 'تعذر الاتصال بـ Gemini؛ تم عرض الرد المحلي.');
       } finally {
         askCustomCoachBtn.disabled = false;
+        coachCustomInput.focus();
       }
     });
   }
