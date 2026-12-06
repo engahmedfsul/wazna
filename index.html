@@ -3,560 +3,455 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>وزنة</title>
+  <title>وزنة — متابعة الوزن والسعرات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="splashScreen" class="splash-card" role="status" aria-live="polite">
+    <div class="brand-logo">وزنة</div>
+    <p class="splash-title">غير صحي بس تنحف</p>
+  </div>
 
-  <div class="app-shell">
-
-    <!-- ============================================================ -->
-    <!-- المرحلة ١: إدخال المعلومات الأساسية                           -->
-    <!-- ============================================================ -->
-    <section id="step-1" class="flow-screen">
+  <div id="appShell" class="app-shell hidden">
+    <!-- ==================== المرحلة ١: البيانات الأساسية ==================== -->
+    <section id="step1Screen" class="flow-screen">
       <header class="flow-header">
         <div class="flow-top-row">
-          <span class="brand-logo">وزنة</span>
-          <span class="step-chip">١ من ٣</span>
+          <div class="brand-logo">وزنة</div>
+          <span class="step-chip">خطوة ١ من ٣</span>
         </div>
-        <h1>خلّنا نتعرف عليك</h1>
-        <p>أدخل بياناتك الأساسية لنبني لك خطة تناسب جسمك ونشاطك</p>
+        <h1>أهلاً بك في وزنة</h1>
+        <p>أدخل بياناتك الأساسية لنحسب احتياجك اليومي بدقة.</p>
       </header>
 
-      <aside class="coach-card" aria-label="شرح المدرب">
-        <span class="guide-badge">مدربك</span>
-        <h2 class="coach-title">ليش نحتاج هالبيانات؟</h2>
-        <p class="coach-text">عشان نعرف كم طاقة يحرقها جسمك باليوم. ما تحتاج تحفظ معادلة ولا تعرف السعرات الحين. اكتب أرقامك صح، والخطوة الجاية نحولها إلى كم تاكل وكم تشرب وكم تمشي.</p>
-      </aside>
-
-      <div id="step1Alert" class="coral-alert hidden">يرجى تعبئة جميع الحقول بأرقام صحيحة للمتابعة</div>
+      <div id="step1Alert" class="coral-alert hidden"></div>
 
       <div class="white-card">
         <div class="form-group">
-          <label for="userName">الاسم</label>
-          <input type="text" id="userName" placeholder="مثال: أحمد" />
-        </div>
-
-        <div class="form-group">
-          <label for="userWeight">الوزن الحالي (كجم)</label>
-          <input type="number" id="userWeight" step="0.1" placeholder="مثال: 88" />
-        </div>
-
-        <div class="two-cols">
-          <div class="form-group">
-            <label for="userAge">العمر (سنة)</label>
-            <input type="number" id="userAge" placeholder="24" />
-          </div>
-          <div class="form-group">
-            <label for="userHeight">الطول (سم)</label>
-            <input type="number" id="userHeight" placeholder="170" />
-          </div>
-        </div>
-
-        <div class="form-group">
           <label>الجنس</label>
-          <div class="gender-switch" id="genderSwitch">
+          <div class="gender-switch" role="group" aria-label="الجنس">
             <button type="button" class="gender-option active" data-gender="male">ذكر</button>
             <button type="button" class="gender-option" data-gender="female">أنثى</button>
           </div>
         </div>
 
-        <div class="form-group no-margin">
-          <label for="userActivity">مستوى النشاط الأسبوعي</label>
-          <select id="userActivity">
-            <option value="1.2">بدون تمرين (حركة محدودة)</option>
-            <option value="1.375">نشاط خفيف (١ إلى ٣ أيام)</option>
-            <option value="1.55" selected>نشاط متوسط (٣ إلى ٥ أيام)</option>
-            <option value="1.725">نشاط عالي (٦ إلى ٧ أيام)</option>
-          </select>
+        <div class="two-cols">
+          <div class="form-group">
+            <label for="ageInput">العمر (سنة)</label>
+            <input type="number" id="ageInput" min="14" max="100" placeholder="مثال: 24" />
+          </div>
+          <div class="form-group">
+            <label for="heightInput">الطول (سم)</label>
+            <input type="number" id="heightInput" min="120" max="230" placeholder="مثال: 172" />
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="form-group no-margin">
+            <label for="weightInput">الوزن الحالي (كجم)</label>
+            <input type="number" id="weightInput" min="35" max="250" step="0.1" placeholder="مثال: 88" />
+          </div>
+          <div class="form-group no-margin">
+            <label for="activitySelect">النشاط اليومي</label>
+            <select id="activitySelect">
+              <option value="1.2">قليل الحركة</option>
+              <option value="1.375" selected>نشاط خفيف</option>
+              <option value="1.55">نشاط متوسط</option>
+              <option value="1.725">نشاط عالٍ</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <button type="button" id="toStep2Btn" class="primary-yellow-btn flow-cta">
-        التالي: حساب الاحتياج ورسم الخطة
-      </button>
+      <div class="flow-cta">
+        <button type="button" class="primary-yellow-btn" id="toStep2Btn">التالي</button>
+      </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- المرحلة ٢: حساب الاحتياج ورسم الخطة                          -->
-    <!-- ============================================================ -->
-    <section id="step-2" class="flow-screen hidden">
+    <!-- ==================== المرحلة ٢: الهدف ونوع التدريب ==================== -->
+    <section id="step2Screen" class="flow-screen hidden">
       <header class="flow-header">
         <div class="flow-top-row">
           <button type="button" class="back-btn" id="backToStep1Btn">رجوع</button>
-          <span class="step-chip">٢ من ٣</span>
+          <span class="step-chip">خطوة ٢ من ٣</span>
         </div>
-        <h1>احتياجك ورسم الخطة</h1>
-        <p id="step2Greeting">اختر هدفك وأسلوب تدريبك لنرسم خطتك اليومية</p>
+        <h1>هدفك ونوع تدريبك</h1>
+        <p>اختر هدفك ونمط تمرينك لنحدد السعرات والماكروز والاحتياجات اليومية.</p>
       </header>
 
-      <div class="info-card compact-info">
-        <div class="info-text">
-          <strong>سعرات المحافظة المحسوبة لجسمك</strong>
-          <p>بناءً على وزنك وطولك ومستوى نشاطك الأسبوعي</p>
-        </div>
-        <span class="maintain-badge" id="maintainCaloriesBadge">٠ سعرة</span>
-      </div>
-
-      <aside class="coach-card" aria-label="شرح السعرات">
-        <span class="guide-badge">مدربك</span>
-        <h2 class="coach-title">وش معنى الرقم هذا؟</h2>
-        <p class="coach-text" id="step2CoachText"></p>
-        <ul class="coach-points" id="step2CoachPoints"></ul>
-        <button type="button" class="primary-yellow-btn coach-ask-btn" id="step2AskCoachBtn">اسأل المدرب عن نقطة ثانية</button>
-      </aside>
-
-      <h2 class="section-label">١. اختر هدف الخطة</h2>
-      <div class="select-cards" id="goalCardsGroup">
-        <button type="button" class="choice-card active" data-goal="loss">
+      <div class="section-label">الهدف</div>
+      <div class="select-cards" id="goalCards">
+        <button type="button" class="choice-card active" data-goal="fat_loss">
           <div>
-            <strong>نزول الوزن (تنشيف)</strong>
-            <p>عجز مدروس لحرق الدهون مع الحفاظ على العضل</p>
+            <strong>خسارة دهون</strong>
+            <p>عجز مدروس يحافظ على العضلات</p>
           </div>
-          <span class="choice-cal" id="previewLossCal">٠</span>
+          <span class="choice-cal" id="goalCalFatLoss">--- سعرة</span>
         </button>
 
         <button type="button" class="choice-card" data-goal="maintain">
           <div>
-            <strong>المحافظة على الوزن</strong>
-            <p>تثبيت الوزن الحالي وتحسين الأداء اليومي</p>
+            <strong>ثبات الوزن</strong>
+            <p>الحفاظ على الوزن الحالي والطاقة</p>
           </div>
-          <span class="choice-cal" id="previewMaintainCal">٠</span>
+          <span class="choice-cal" id="goalCalMaintain">--- سعرة</span>
         </button>
 
-        <button type="button" class="choice-card" data-goal="gain">
+        <button type="button" class="choice-card" data-goal="muscle_gain">
           <div>
-            <strong>زيادة الوزن (تضخيم)</strong>
-            <p>فائض سعرات محسوب لبناء الكتلة العضلية</p>
+            <strong>زيادة عضل</strong>
+            <p>فائض محسوب لدعم البناء العضلي</p>
           </div>
-          <span class="choice-cal" id="previewGainCal">٠</span>
+          <span class="choice-cal" id="goalCalMuscleGain">--- سعرة</span>
         </button>
       </div>
 
-      <h2 class="section-label">٢. أسلوب التدريب المعتمد</h2>
-      <div class="training-pills" id="trainingPillsGroup">
-        <button type="button" class="pill-choice active" data-training="resistance">مقاومة وحديد</button>
-        <button type="button" class="pill-choice" data-training="cardio">لياقة وكارديو</button>
-        <button type="button" class="pill-choice" data-training="nutrition">غذائي فقط</button>
+      <div class="section-label">نوع التدريب</div>
+      <div class="training-pills" id="trainingPills">
+        <button type="button" class="pill-choice" data-training="cardio">كارديو</button>
+        <button type="button" class="pill-choice active" data-training="strength">حديد</button>
+        <button type="button" class="pill-choice" data-training="mixed">مكس</button>
       </div>
 
-      <div class="hero-card plan-box">
-        <div class="hero-top">
-          <span id="drawnPlanTitle">خطة نزول الوزن · مقاومة وحديد</span>
-          <span>يومياً</span>
-        </div>
-        <div class="hero-weight small-hero">
-          <strong id="drawnPlanCalories">٠</strong>
-          <span>سعرة</span>
-        </div>
-        <div class="macros-bar">
-          <div><span>بروتين</span><strong id="drawnProtein">٠ جم</strong></div>
-          <div><span>كارب</span><strong id="drawnCarbs">٠ جم</strong></div>
-          <div><span>دهون</span><strong id="drawnFats">٠ جم</strong></div>
-        </div>
-      </div>
-
-      <div class="white-card daily-req-preview">
+      <div class="white-card plan-box">
         <div class="req-preview-head">
-          <strong>احتياجاتك اليومية المساندة</strong>
-          <span>محسوبة لبياناتك</span>
+          <strong id="planTitle">خسارة دهون + حديد</strong>
+          <span id="planPace">معدل أسبوعي متوازن</span>
         </div>
-        <div class="req-preview-grid">
-          <div class="req-pill">
-            <span>الماء</span>
-            <strong id="reqWaterStep2">٣,٤ لتر</strong>
+        <p id="planDesc" style="font-size: 13px; color: var(--muted); line-height: 1.6;"></p>
+
+        <div class="daily-req-preview">
+          <div class="req-preview-head">
+            <strong>الاحتياج اليومي المقترح</strong>
+            <span>بروتين • كارب • دهون</span>
           </div>
-          <div class="req-pill">
-            <span>الخطوات</span>
-            <strong id="reqStepsStep2">١٠,٠٠٠</strong>
+          <div class="req-preview-grid">
+            <div class="req-pill">
+              <span>بروتين</span>
+              <strong id="previewProtein">--- جم</strong>
+            </div>
+            <div class="req-pill">
+              <span>كارب</span>
+              <strong id="previewCarbs">--- جم</strong>
+            </div>
+            <div class="req-pill">
+              <span>دهون</span>
+              <strong id="previewFats">--- جم</strong>
+            </div>
           </div>
-          <div class="req-pill">
-            <span>النوم</span>
-            <strong id="reqSleepStep2">٨ ساعات</strong>
+        </div>
+
+        <div class="daily-req-preview">
+          <div class="req-preview-head">
+            <strong>الماء والخطوات والنوم</strong>
+            <span>أهداف يومية داعمة</span>
+          </div>
+          <div class="req-preview-grid">
+            <div class="req-pill">
+              <span>الماء</span>
+              <strong id="previewWater">--- لتر</strong>
+            </div>
+            <div class="req-pill">
+              <span>الخطوات</span>
+              <strong id="previewSteps">---</strong>
+            </div>
+            <div class="req-pill">
+              <span>النوم</span>
+              <strong id="previewSleep">--- س</strong>
+            </div>
           </div>
         </div>
       </div>
 
-      <button type="button" id="toStep3Btn" class="primary-yellow-btn flow-cta">
-        التالي: تحديد التقدم والهدف
-      </button>
+      <div class="flow-cta">
+        <button type="button" class="primary-yellow-btn" id="toStep3Btn">التالي</button>
+      </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- المرحلة ٣: تقدم المستخدم والوزن المستهدف                     -->
-    <!-- ============================================================ -->
-    <section id="step-3" class="flow-screen hidden">
+    <!-- ==================== المرحلة ٣: الوزن المستهدف والاعتماد ==================== -->
+    <section id="step3Screen" class="flow-screen hidden">
       <header class="flow-header">
         <div class="flow-top-row">
           <button type="button" class="back-btn" id="backToStep2Btn">رجوع</button>
-          <span class="step-chip">٣ من ٣</span>
+          <span class="step-chip">خطوة ٣ من ٣</span>
         </div>
-        <h1>مسار تقدمك</h1>
-        <p>حدد وزنك المستهدف لنجهز لوحة متابعتك اليومية</p>
+        <h1>حدد وزنك المستهدف</h1>
+        <p>راجع ملخص خطتك واعتمدها لتبدأ لوحة المتابعة.</p>
       </header>
 
-      <aside class="coach-card" aria-label="شرح الهدف">
-        <span class="guide-badge">مدربك</span>
-        <h2 class="coach-title">كيف تقرأ هدفك</h2>
-        <p class="coach-text" id="step3CoachText">اكتب الوزن اللي تبيه. المدة تحت تقدير. اللي يغيّر وزنك فعلياً هو التزامك بسعرات خطتك أسبوع بعد أسبوع.</p>
-      </aside>
-
-      <div id="step3Alert" class="coral-alert hidden">يرجى إدخال وزن مستهدف صحيح</div>
+      <div id="step3Alert" class="coral-alert hidden"></div>
 
       <div class="white-card">
         <div class="current-weight-row">
-          <span>وزنك الحالي المسجل</span>
-          <strong id="step3CurrentWeight">٠ كجم</strong>
-        </div>
-
-        <div class="form-group">
-          <label for="targetWeightInput">الوزن المستهدف (كجم)</label>
-          <input type="number" id="targetWeightInput" step="0.1" placeholder="مثال: 75" />
+          <span>وزنك الحالي</span>
+          <strong id="step3CurrentWeight">-- كجم</strong>
         </div>
 
         <div class="form-group no-margin">
-          <label for="paceSelect">وتيرة التقدم الأسبوعية</label>
-          <select id="paceSelect">
-            <option value="0.5" selected>وتيرة موزونة (٠,٥ كجم أسبوعياً)</option>
-            <option value="0.25">وتيرة هادئة (٠,٢٥ كجم أسبوعياً)</option>
-            <option value="0.75">وتيرة نشطة (٠,٧٥ كجم أسبوعياً)</option>
-          </select>
+          <label for="targetWeightInput">الوزن المستهدف (كجم)</label>
+          <input type="number" id="targetWeightInput" min="35" max="250" step="0.1" placeholder="مثال: 78" />
         </div>
       </div>
 
       <div class="hero-card preview-progress-card">
         <div class="hero-top">
-          <span>معاينة هدفك</span>
-          <span id="estimatedWeeksLabel">المدة المتوقعة: ٦ أسابيع</span>
+          <span>ملخص الخطة</span>
+          <span id="previewGoalBadge">خسارة دهون</span>
         </div>
         <div class="hero-weight small-hero">
-          <strong id="step3DiffNum">٣,٢</strong>
-          <span>كجم فرق</span>
+          <strong id="previewTargetCal">----</strong>
+          <span>سعرة / يوم</span>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: 35%;"></div>
-        </div>
-        <p class="hero-footer" id="step3FooterNote">باقي ٣,٢ كجم على هدفك</p>
+        <div class="hero-footer" id="previewDeltaText">أدخل الوزن المستهدف لمعاينة الفرق</div>
       </div>
 
-      <button type="button" id="finishSetupBtn" class="primary-yellow-btn flow-cta">
-        اعتماد الخطة والدخول إلى الرئيسية
-      </button>
+      <div class="flow-cta">
+        <button type="button" class="primary-yellow-btn" id="finishSetupBtn">اعتماد الخطة والبدء</button>
+      </div>
     </section>
 
-    <!-- ============================================================ -->
-    <!-- المرحلة ٤: التطبيق الرئيسي                                    -->
-    <!-- ============================================================ -->
-    <div id="main-app" class="main-app hidden">
-
-      <!-- 1. الشاشة الرئيسية -->
-      <section id="view-home" class="tab-view">
-        <header class="home-header">
-          <div class="header-right">
-            <h1 class="brand-logo">وزنة</h1>
-            <p class="header-status" id="homeStatusText">يومك ماشي حلو</p>
-          </div>
-          <span class="greeting-label" id="greetingText">مساء الخير</span>
-        </header>
-        <p class="home-coach-line" id="homeCoachLine"></p>
-
-        <!-- البطاقة الرئيسية الصفراء -->
-        <div class="hero-card">
-          <div class="hero-top">
-            <span>وزنك الحالي</span>
-          </div>
-          <div class="hero-weight">
-            <strong id="heroWeightNum">٨٨,٠</strong>
-            <span>كجم</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="weightProgressFill" style="width: 40%;"></div>
-          </div>
-          <p class="hero-footer" id="heroRemainingText">باقي ١٣,٠ كجم على هدفك</p>
-        </div>
-
-        <aside class="coach-card" aria-label="خطة الأسبوع">
-          <span class="guide-badge">خطة هالأسبوع</span>
-          <p class="coach-text" id="homeWeekLead"></p>
-          <ul class="coach-points" id="homeWeekList"></ul>
-          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachHomeBtn">اسأل المدرب يشرحها</button>
-        </aside>
-
-        <!-- شريط المجموع الأسبوعي ومربعات التواريخ -->
-        <div class="calendar-section">
-          <div class="selected-day-bar">
-            <strong id="weeklyTargetLabel">سعرات الأسبوع: ١٦,٦٨١ سعرة</strong>
-            <span class="day-cal-pill" id="weeklyConsumedPill">أكلت أسبوعياً: ٠ سعرة</span>
-          </div>
-          <div id="datesStrip" class="dates-strip" role="listbox" aria-label="سجل الأيام"></div>
-        </div>
-
-        <!-- الرسالة التوجيهية للاحتياجات -->
-        <div id="welcomeGuideBanner" class="guide-callout">
-          <div class="guide-top">
-            <span class="guide-badge">احتياجاتك المطلوبة لخطتك</span>
-          </div>
-          <p class="guide-targets" id="guideTargetsSummary">٣,٤ لتر ماء · ١٠,٠٠٠ خطوة · ٨ ساعات نوم</p>
-          <p class="guide-desc" id="guideDesc">
-            السعرات هي طاقة أكلك لليوم كامل. سجّل وجباتك عشان تشوف المتبقي، وسجّل الماء والخطوات والنوم من البطاقات. بعد ٧ أيام حدّث وزنك في تقدمي.
-          </p>
-          <button type="button" id="openCoachFromGuide" class="guide-action-btn guide-action-btn-ghost">اسأل المدرب يشرحها</button>
-          <button type="button" id="dismissGuideBtn" class="guide-action-btn">فهمت، ببدأ أسجل</button>
-        </div>
-
-        <!-- بطاقات الإحصائيات الثلاث -->
-        <div class="stats-grid">
-          <button type="button" class="stat-card" id="waterCard">
-            <span class="stat-label">ماء</span>
-            <strong class="stat-value" id="waterValue">٠,٠ لتر</strong>
-            <span class="stat-target" id="waterTargetSub">من ٣,٤ لتر</span>
-          </button>
-
-          <button type="button" class="stat-card" id="stepsCard">
-            <span class="stat-label">خطوات</span>
-            <strong class="stat-value" id="stepsValue">٠</strong>
-            <span class="stat-target" id="stepsTargetSub">من ١٠,٠٠٠</span>
-          </button>
-
-          <button type="button" class="stat-card" id="sleepCard">
-            <span class="stat-label">نوم</span>
-            <strong class="stat-value" id="sleepValue">٠ س</strong>
-            <span class="stat-target" id="sleepTargetSub">من ٨ س</span>
-          </button>
-        </div>
-
-        <div class="manual-hint-row">
-          <span>اضغط على أي بطاقة لتسجيل رقمك بدقة</span>
-          <button type="button" id="reopenGuideBtn" class="text-link-btn hidden">عرض احتياجاتي</button>
-        </div>
-
-        <!-- بطاقة الوجبة المقترحة -->
-        <div class="info-card">
-          <div class="info-text">
-            <strong>غداء اليوم: كبسة دجاج</strong>
-            <p id="quickMealHint">أضف سلطة وخلّها موزونة</p>
-          </div>
-          <button type="button" class="charcoal-btn" id="quickAddMealBtn">أضف</button>
-        </div>
-      </section>
-
-      <!-- 2. شاشة وجباتي -->
-      <section id="view-meals" class="tab-view hidden">
-        <header class="sub-header">
-          <h1 id="mealsHeaderTitle">وجباتي اليوم</h1>
-          <p id="mealsHeaderSubtitle">تابع سعراتك المتبقية من خطتك المعتمدة</p>
-        </header>
-
-        <aside class="coach-card" aria-label="شرح سعرات الوجبات">
-          <span class="guide-badge">مدربك</span>
-          <h2 class="coach-title">كيف تقرأ السعرات هنا</h2>
-          <p class="coach-text" id="mealsCoachText"></p>
-          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachMealsBtn">اسأل المدرب عن نقطة ثانية</button>
-        </aside>
-
-        <div class="hero-card">
-          <div class="hero-top">
-            <span>المتبقي من هدفك اليومي</span>
-            <span id="totalTargetBadge">٠ سعرة</span>
-          </div>
-          <div class="hero-weight small-hero">
-            <strong id="remainingCaloriesNum">٠</strong>
-            <span>سعرة</span>
-          </div>
-          <div class="macros-bar">
-            <div><span>بروتين</span><strong id="macroProtein">٠ جم</strong></div>
-            <div><span>كارب</span><strong id="macroCarbs">٠ جم</strong></div>
-            <div><span>دهون</span><strong id="macroFats">٠ جم</strong></div>
-          </div>
-        </div>
-
-        <div class="white-card">
-          <h2 class="card-title">إضافة وجبة سريعة</h2>
-          <div class="form-group">
-            <label for="mealNameInput">اسم الوجبة</label>
-            <input type="text" id="mealNameInput" placeholder="مثال: صدر دجاج مع أرز" />
-          </div>
-          <div class="form-group">
-            <label for="mealCalInput">السعرات الحرارية</label>
-            <input type="number" id="mealCalInput" placeholder="450" />
-          </div>
-          <button type="button" class="primary-yellow-btn" id="addCustomMealBtn">إضافة إلى سجل هذا اليوم</button>
-        </div>
-
-        <div class="meals-log-wrap">
-          <div class="log-head">
-            <h3 id="mealsLogHeading">سجل الوجبات</h3>
-            <button type="button" class="text-link-btn" id="clearMealsBtn">مسح السجل</button>
-          </div>
-          <div id="loggedMealsList" class="logged-list"></div>
-        </div>
-      </section>
-
-      <!-- 3. شاشة تقدمي -->
-      <section id="view-progress" class="tab-view hidden">
-        <header class="sub-header">
-          <h1>تقدمي وخطتي</h1>
-          <p>سجّل تطور وزنك ليتحدث مسار تقدمك وتوصياتك</p>
-        </header>
-
-        <aside class="coach-card" aria-label="طريقة تسجيل الوزن">
-          <span class="guide-badge">مدربك</span>
-          <h2 class="coach-title">قبل ما تسجل وزنك</h2>
-          <p class="coach-text">زن نفسك مرة بالأسبوع فقط، الصباح بعد الحمام وقبل الأكل. التسجيل كل يوم يربكك لأن الوزن يطلع وينزل من الماء، مو من الدهون. إذا سجلت، المدرب يعطيك خطة الأسبوع الجاي بأرقامك.</p>
-          <button type="button" class="primary-yellow-btn coach-ask-btn" id="openCoachProgressBtn">اسأل المدرب</button>
-        </aside>
-
-        <div class="info-card compact-info">
-          <div class="info-text">
-            <strong id="progressSummaryPlan">خطة نزول الوزن · مقاومة وحديد</strong>
-            <p id="progressSummaryTarget">الهدف: ٧٥,٠ كجم · السعرات: ٢,٣٨٣ سعرة</p>
-          </div>
-        </div>
-
-        <div class="white-card">
-          <h2 class="card-title">احتياجاتك اليومية المطلوبة</h2>
-          <div class="req-preview-grid">
-            <div class="req-pill">
-              <span>الماء</span>
-              <strong id="reqWaterProgress">٣,٤ لتر</strong>
+    <!-- ==================== التطبيق الرئيسي بعد الاعتماد ==================== -->
+    <section id="mainAppScreen" class="main-app hidden">
+      <div>
+        <!-- تبويب اليوم -->
+        <div id="tabHome">
+          <header class="home-header">
+            <div>
+              <div class="brand-logo">وزنة</div>
+              <div class="header-status" id="homeGoalTitle">خسارة دهون</div>
+              <p class="greeting-label" id="homeSubLabel">متابعة يومية</p>
             </div>
-            <div class="req-pill">
-              <span>الخطوات</span>
-              <strong id="reqStepsProgress">١٠,٠٠٠</strong>
+            <button type="button" class="back-btn" id="recalcBtn">تعديل الخطة</button>
+          </header>
+
+          <p class="home-coach-line">مبدأ وزنة: غير صحي بس تنحف — الأهم التزامك بالسعرات والبروتين.</p>
+
+          <div class="hero-card">
+            <div class="hero-top">
+              <span>الوزن الحالي</span>
+              <span id="heroRemainingText">متبقي -- كجم</span>
             </div>
-            <div class="req-pill">
-              <span>النوم</span>
-              <strong id="reqSleepProgress">٨ ساعات</strong>
+            <div class="hero-weight">
+              <strong id="heroCurrentWeight">--</strong>
+              <span>كجم</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="heroProgressFill" style="width: 0%;"></div>
+            </div>
+            <div class="hero-footer" id="heroGoalFooter">الهدف: -- كجم</div>
+          </div>
+
+          <section class="calendar-section" aria-label="تقويم الأيام والسعرات">
+            <div class="selected-day-bar">
+              <strong id="selectedDayLabel">اليوم</strong>
+              <span class="day-cal-pill" id="selectedDayCalBadge">0 / 0 سعرة</span>
+            </div>
+            <div class="dates-strip" id="datesStrip"></div>
+          </section>
+
+          <div id="postSetupGuide" class="guide-callout hidden">
+            <div class="guide-top">
+              <span class="guide-badge">تم اعتماد خطتك</span>
+            </div>
+            <div class="guide-targets" id="guideTargetsLine"></div>
+            <p class="guide-desc" id="guideDescText"></p>
+            <button type="button" class="guide-action-btn" id="guideStartLoggingBtn">سجّل أول وجبة اليوم</button>
+          </div>
+
+          <div class="stats-grid">
+            <button type="button" class="stat-card" id="openCaloriesModalBtn">
+              <span class="stat-label">السعرات</span>
+              <span class="stat-value" id="homeCaloriesValue">0</span>
+              <span class="stat-target" id="homeCaloriesTarget">من 0</span>
+            </button>
+
+            <button type="button" class="stat-card" id="openStepsModalBtn">
+              <span class="stat-label">الخطوات</span>
+              <span class="stat-value" id="homeStepsValue">0</span>
+              <span class="stat-target" id="homeStepsTarget">من 0</span>
+            </button>
+
+            <button type="button" class="stat-card" id="openWaterModalBtn">
+              <span class="stat-label">الماء</span>
+              <span class="stat-value" id="homeWaterValue">0</span>
+              <span class="stat-target" id="homeWaterTarget">من 0 لتر</span>
+            </button>
+          </div>
+
+          <div class="manual-hint-row">
+            <span>اضغط على أي بطاقة للتعديل أو التسجيل اليدوي</span>
+            <span id="homeWeeklyCalText">الأسبوع: 0 سعرة</span>
+          </div>
+
+          <div class="info-card">
+            <div class="info-text">
+              <strong id="homeMacroSummary">بروتين 0 جم • كارب 0 جم • دهون 0 جم</strong>
+              <p id="homeSleepSummary">النوم المستهدف: 0 ساعات يومياً</p>
+            </div>
+            <button type="button" class="charcoal-btn" id="homeLogMealBtn">تسجيل</button>
+          </div>
+
+          <button type="button" class="outline-charcoal-btn" id="resetAllBtn">إعادة ضبط جميع البيانات</button>
+        </div>
+
+        <!-- تبويب الوجبات -->
+        <div id="tabMeals" class="hidden">
+          <header class="sub-header">
+            <h1>الوجبات</h1>
+            <p id="mealsRemainingText">المتبقي اليوم: 0 سعرة</p>
+          </header>
+
+          <div class="info-card compact-info">
+            <div class="info-text">
+              <strong id="mealsTargetSummary">الهدف اليومي: 0 سعرة</strong>
+              <p id="mealsMacroSummary">بروتين 0 جم • كارب 0 جم • دهون 0 جم</p>
+            </div>
+            <button type="button" class="charcoal-btn" id="mealsQuickAddBtn">+ إضافة</button>
+          </div>
+
+          <div class="white-card">
+            <div class="card-title">إضافة وجبة</div>
+            <div id="mealAlert" class="coral-alert hidden"></div>
+
+            <div class="form-group">
+              <label for="mealNameInput">اسم الوجبة</label>
+              <input type="text" id="mealNameInput" placeholder="مثال: رز بخاري مع دجاج مشوي" />
+            </div>
+
+            <div class="two-cols">
+              <div class="form-group">
+                <label for="mealCalInput">السعرات</label>
+                <input type="number" id="mealCalInput" min="1" max="5000" placeholder="مثال: 650" />
+              </div>
+              <div class="form-group">
+                <label for="mealProteinInput">البروتين (جم)</label>
+                <input type="number" id="mealProteinInput" min="0" max="300" placeholder="مثال: 45" />
+              </div>
+            </div>
+
+            <div class="two-cols">
+              <div class="form-group no-margin">
+                <label for="mealCarbsInput">الكارب (جم)</label>
+                <input type="number" id="mealCarbsInput" min="0" max="500" placeholder="مثال: 75" />
+              </div>
+              <div class="form-group no-margin">
+                <label for="mealFatsInput">الدهون (جم)</label>
+                <input type="number" id="mealFatsInput" min="0" max="200" placeholder="مثال: 18" />
+              </div>
+            </div>
+
+            <div class="flow-cta">
+              <button type="button" class="primary-yellow-btn" id="addMealBtn">حفظ الوجبة</button>
             </div>
           </div>
-        </div>
 
-        <div class="white-card progress-update-card">
-          <div class="update-card-head">
-            <h2 class="card-title no-margin">تحديث الوزن الحالي</h2>
-            <span class="current-mini-badge" id="progressCurrentBadge">الحالي: ٨٨,٠ كجم</span>
-          </div>
-
-          <div id="weightUpdateAlert" class="coral-alert hidden">
-            يرجى إدخال وزن صحيح بالكيلوجرام (مثال: 86.5)
-          </div>
-
-          <div class="form-group">
-            <label for="updateWeightInput">الوزن الجديد (كجم)</label>
-            <input type="number" id="updateWeightInput" step="0.1" placeholder="مثال: 86.5" />
-          </div>
-          <button type="button" class="primary-yellow-btn" id="saveNewWeightBtn">حفظ التطور وتحديث الرئيسية</button>
-        </div>
-
-        <div id="progressFeedbackCard" class="feedback-card hidden">
-          <span class="feedback-badge" id="feedbackBadge">تحديث الخطة</span>
-          <h3 id="feedbackTitle">ممتاز! نزلت ١,٠ كجم</h3>
-          <p id="feedbackMessage">تقدم رائع، استمر على خطتك الحالية.</p>
-
-          <div class="coach-week">
-            <h4>وش تسوي الأسبوع الجاي</h4>
-            <ul class="coach-points" id="coachWeekList"></ul>
-          </div>
-
-          <div id="plateauActions" class="plateau-actions hidden">
-            <button type="button" id="cutCaloriesTipBtn" class="plateau-btn primary">قلّل ١٥٠ سعرة</button>
-            <button type="button" id="boostStepsTipBtn" class="plateau-btn secondary">ارفع الخطوات ١,٥٠٠</button>
+          <div class="meals-log-wrap">
+            <div class="log-head">
+              <h3>وجبات اليوم المحدّد</h3>
+              <button type="button" class="text-link-btn" id="clearDayMealsBtn">مسح وجبات اليوم</button>
+            </div>
+            <div class="logged-list" id="loggedMealsList"></div>
           </div>
         </div>
 
-        <div class="meals-log-wrap">
-          <div class="log-head">
-            <h3>سجل تطور الوزن</h3>
-          </div>
-          <div id="weightHistoryList" class="logged-list"></div>
-        </div>
+        <!-- تبويب تقدمي -->
+        <div id="tabProgress" class="hidden">
+          <header class="sub-header">
+            <h1>تقدمي</h1>
+            <p>متابعة الوزن والتقييم الذكي وكسر الثبات</p>
+          </header>
 
-        <button type="button" class="outline-charcoal-btn" id="restartOnboardingBtn">
-          إعادة إدخال البيانات ورسم خطة جديدة
-        </button>
-      </section>
+          <div class="hero-card">
+            <div class="hero-top">
+              <span>الوزن الحالي</span>
+              <span id="progDiffBadge">الفرق: -- كجم</span>
+            </div>
+            <div class="hero-weight">
+              <strong id="progCurrentWeight">--</strong>
+              <span>كجم</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progBarFill" style="width: 0%;"></div>
+            </div>
+            <div class="hero-footer" id="progTargetFooter">الهدف: -- كجم</div>
+          </div>
+
+          <div class="white-card progress-update-card">
+            <div class="update-card-head">
+              <span class="card-title no-margin">تحديث الوزن</span>
+              <span class="current-mini-badge" id="progMiniCurrent">الحالي: -- كجم</span>
+            </div>
+            <div id="progressAlert" class="coral-alert hidden"></div>
+            <div class="form-group">
+              <label for="newWeightInput">الوزن الجديد (كجم)</label>
+              <input type="number" id="newWeightInput" min="35" max="250" step="0.1" placeholder="مثال: 86.5" />
+            </div>
+            <button type="button" class="primary-yellow-btn" id="updateWeightBtn">حفظ الوزن الجديد</button>
+          </div>
+
+          <div id="smartFeedbackCard" class="feedback-card">
+            <span class="feedback-badge" id="feedbackBadge">تقييم ذكي</span>
+            <h3 id="feedbackTitle">بانتظار تحديث الوزن</h3>
+            <p id="feedbackText">سجّل وزنك الجديد ليقوم النظام بتقييم تقدمك واقتراح خطوة كسر الثبات عند الحاجة.</p>
+            <div id="plateauActions" class="plateau-actions hidden">
+              <button type="button" class="plateau-btn primary" id="applyPlateauCutBtn">تخفيض ١٥٠ سعرة</button>
+              <button type="button" class="plateau-btn secondary" id="applyPlateauStepsBtn">زيادة ٢٠٠٠ خطوة</button>
+            </div>
+          </div>
+
+          <div class="meals-log-wrap">
+            <div class="log-head">
+              <h3>سجل الأوزان</h3>
+            </div>
+            <div class="logged-list" id="weightHistoryList"></div>
+          </div>
+        </div>
+      </div>
 
       <!-- شريط التنقل السفلي الفحمي -->
       <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-        <button type="button" class="nav-item active" data-target="view-home">الرئيسية</button>
-        <button type="button" class="nav-item" data-target="view-meals">وجباتي</button>
-        <button type="button" class="nav-item" data-target="view-progress">تقدمي</button>
+        <button type="button" class="nav-item active" data-tab="home">اليوم</button>
+        <button type="button" class="nav-item" data-tab="meals">الوجبات</button>
+        <button type="button" class="nav-item" data-tab="progress">تقدمي</button>
       </nav>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- نافذة التسجيل اليدوي (الماء باللتر / الخطوات / النوم)        -->
-    <!-- ============================================================ -->
-    <div id="dailyLogModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h3 id="logModalTitle">تسجيل شرب الماء</h3>
-          <span class="step-chip" id="logModalTargetBadge">المطلوب: ٣,٤ لتر</span>
-        </div>
-        <p class="modal-subtitle" id="logModalSubtitle">أدخل الكمية الفعلية التي شربتها اليوم باللتر</p>
-
-        <div id="logModalError" class="coral-alert hidden">يرجى إدخال رقم صحيح</div>
-
-        <div class="form-group">
-          <label for="logModalInput" id="logModalLabel">الكمية (لتر)</label>
-          <input type="number" id="logModalInput" step="0.1" min="0" placeholder="2.5" />
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" id="saveLogModalBtn" class="primary-yellow-btn">حفظ الرقم</button>
-          <button type="button" id="closeLogModalBtn" class="outline-charcoal-btn no-margin">إلغاء</button>
-        </div>
-      </div>
-    </div>
-
+    </section>
   </div>
 
-  <!-- أيقونة المحادثة العائمة أسفل اليمين -->
-  <button type="button" id="floatingCoachFab" class="coach-fab" aria-label="افتح محادثة المدرب">
+  <!-- أيقونة الكوتش العائمة -->
+  <button type="button" class="coach-fab" id="floatingCoachFab" aria-label="محادثة الكوتش" title="محادثة الكوتش">
     <img src="صورة الكوتش.png" alt="صورة الكوتش" class="coach-fab-img" />
   </button>
 
-  <!-- نافذة الدخول الترحيبية -->
-  <div id="entrySplashModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="splash-card">
-      <span class="guide-badge">وزنة</span>
-      <h2 class="splash-title">غير صحي بس تنحف</h2>
-      <button type="button" id="closeSplashBtn" class="primary-yellow-btn">دخول</button>
-    </div>
-  </div>
-
-  <!-- نافذة محادثة الكوتش التفاعلية -->
+  <!-- نافذة محادثة الكوتش (شاشة شات مستقلة شبيهة بـ Gemini) -->
   <div id="coachModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
     <div class="modal-card coach-modal-card">
       <div class="modal-head">
         <div class="coach-modal-brand">
           <img src="صورة الكوتش.png" alt="صورة الكوتش" class="coach-avatar-mini" />
           <div>
-            <h3 id="coachModalTitle">كوتش وزنة</h3>
+            <h3 id="coachModalTitle">محادثة المدرب</h3>
             <p class="coach-status-msg" id="coachStatusMsg"></p>
           </div>
         </div>
         <button type="button" class="back-btn" id="closeCoachModalBtn">إغلاق</button>
       </div>
 
-      <div id="coachChatThread" class="coach-chat-thread" aria-live="polite"></div>
+      <div id="coachChatBody" class="coach-chat-body">
+        <div id="coachWelcomePrompt" class="coach-center-prompts">
+          <p class="coach-prompt-hint">اختر سؤالاً لتبدأ أو اكتب سؤالك بالأسفل:</p>
+          <div id="topThreeQuestions" class="coach-top-three"></div>
+        </div>
 
-      <div id="coachQuestionList" class="coach-q-list"></div>
-
-      <div id="coachAnswer" class="hidden">
-        <button type="button" class="text-link-btn coach-back-btn" id="coachBackBtn">رجوع للأسئلة</button>
-        <h3 class="coach-title" id="coachAnswerTitle"></h3>
-        <p class="coach-text" id="coachAnswerBody"></p>
-        <ul class="coach-points" id="coachAnswerPoints"></ul>
+        <div id="coachChatThread" class="coach-chat-thread hidden" aria-live="polite"></div>
       </div>
 
       <form id="coachChatForm" class="coach-custom-box">
         <label for="coachCustomInput">اكتب رسالتك للمدرب</label>
         <div class="coach-custom-row">
-          <input type="text" id="coachCustomInput" placeholder="مثال: وش آكل بعد التمرين؟" autocomplete="off" />
+          <input type="text" id="coachCustomInput" placeholder="اكتب سؤالك هنا..." autocomplete="off" />
           <button type="submit" class="charcoal-btn" id="askCustomCoachBtn">إرسال</button>
         </div>
       </form>
@@ -572,6 +467,29 @@
           <button type="button" class="text-link-btn" id="clearGeminiKeyBtn">حذف المفتاح</button>
         </div>
       </details>
+    </div>
+  </div>
+
+  <!-- نافذة التسجيل اليدوي (Modal) -->
+  <div id="manualModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="manualModalTitle">تسجيل يدوي</h3>
+        <button type="button" class="back-btn" id="closeManualModalBtn">إغلاق</button>
+      </div>
+      <p class="modal-subtitle" id="manualModalSubtitle">أدخل القيمة المضافة لليوم المحدّد</p>
+
+      <div id="modalAlert" class="coral-alert hidden"></div>
+
+      <div class="form-group">
+        <label for="manualInputValue" id="manualInputLabel">القيمة</label>
+        <input type="number" id="manualInputValue" step="any" min="0" placeholder="0" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="primary-yellow-btn" id="saveManualBtn">حفظ</button>
+        <button type="button" class="outline-charcoal-btn no-margin" id="resetMetricBtn">تصفير اليوم</button>
+      </div>
     </div>
   </div>
 
