@@ -513,7 +513,13 @@
     </div>
 
   </div>
-<!-- نافذة الدخول الترحيبية -->
+
+  <!-- أيقونة المحادثة العائمة أسفل اليمين -->
+  <button type="button" id="floatingCoachFab" class="coach-fab" aria-label="افتح محادثة المدرب">
+    <img src="صورة الكوتش.png" alt="صورة الكوتش" class="coach-fab-img" />
+  </button>
+
+  <!-- نافذة الدخول الترحيبية -->
   <div id="entrySplashModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="splash-card">
       <span class="guide-badge">وزنة</span>
@@ -522,14 +528,24 @@
     </div>
   </div>
 
+  <!-- نافذة محادثة الكوتش التفاعلية -->
   <div id="coachModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
     <div class="modal-card coach-modal-card">
       <div class="modal-head">
-        <h3 id="coachModalTitle">مدربك</h3>
+        <div class="coach-modal-brand">
+          <img src="صورة الكوتش.png" alt="صورة الكوتش" class="coach-avatar-mini" />
+          <div>
+            <h3 id="coachModalTitle">كوتش وزنة</h3>
+            <p class="coach-status-msg" id="coachStatusMsg"></p>
+          </div>
+        </div>
         <button type="button" class="back-btn" id="closeCoachModalBtn">إغلاق</button>
       </div>
-      <p class="modal-subtitle">اختر النقطة اللي مو واضحة، والشرح يكون على أرقام خطتك.</p>
+
+      <div id="coachChatThread" class="coach-chat-thread" aria-live="polite"></div>
+
       <div id="coachQuestionList" class="coach-q-list"></div>
+
       <div id="coachAnswer" class="hidden">
         <button type="button" class="text-link-btn coach-back-btn" id="coachBackBtn">رجوع للأسئلة</button>
         <h3 class="coach-title" id="coachAnswerTitle"></h3>
@@ -537,14 +553,13 @@
         <ul class="coach-points" id="coachAnswerPoints"></ul>
       </div>
 
-      <div class="coach-custom-box">
-        <label for="coachCustomInput">أو اسأل المدرب سؤالك مباشرة</label>
+      <form id="coachChatForm" class="coach-custom-box">
+        <label for="coachCustomInput">اكتب رسالتك للمدرب</label>
         <div class="coach-custom-row">
-          <input type="text" id="coachCustomInput" placeholder="مثال: وش آكل بعد التمرين؟" />
-          <button type="button" class="charcoal-btn" id="askCustomCoachBtn">اسأل</button>
+          <input type="text" id="coachCustomInput" placeholder="مثال: وش آكل بعد التمرين؟" autocomplete="off" />
+          <button type="submit" class="charcoal-btn" id="askCustomCoachBtn">إرسال</button>
         </div>
-        <p class="coach-status-msg hidden" id="coachStatusMsg"></p>
-      </div>
+      </form>
 
       <details class="coach-ai-settings">
         <summary>ربط ذكاء اصطناعي (Gemini API - اختياري)</summary>
