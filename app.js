@@ -920,7 +920,7 @@
 
   function getSavedGroqKey() {
     try {
-      return localStorage.getItem(GROQ_API_KEY_STORAGE) || '';
+      return (localStorage.getItem(GROQ_API_KEY_STORAGE) || '').trim();
     } catch {
       return '';
     }
@@ -928,7 +928,8 @@
 
   function setSavedGroqKey(key) {
     try {
-      if (key) localStorage.setItem(GROQ_API_KEY_STORAGE, key);
+      const cleaned = (key || '').trim();
+      if (cleaned) localStorage.setItem(GROQ_API_KEY_STORAGE, cleaned);
       else localStorage.removeItem(GROQ_API_KEY_STORAGE);
     } catch {
       // تجاهل أخطاء التخزين
@@ -1070,11 +1071,10 @@
     }
 
     return {
-      title: 'خطة يومك في وزنة',
-      body: `بخصوص "${q}": ربطنا إجابتك بخطتك الحالية (${GOAL_NAMES[state.goal] || 'خسارة دهون'} • ${state.dailyTargetCalories} سعرة يومياً، وزنك الحالي ${state.currentWeight} كجم وهدفك ${state.targetWeight} كجم).`,
+      title: 'مدرب وزنة',
+      body: 'اكتب سؤالك بوضوح عن السعرات، البروتين، الوجبات، الخطوات، الماء، أو الثبات حتى أعطيك إجابة دقيقة تناسب خطتك.',
       points: [
-        `المتبقي لك اليوم: ${remaining} سعرة • البروتين المستهدف: ${state.protein} جم.`,
-        'الأهم التزامك بالسعرات والبروتين يومياً دون حرمان مفرط.'
+        `هدفك اليومي: ${state.dailyTargetCalories} سعرة • المتبقي اليوم: ${remaining} سعرة • البروتين: ${state.protein} جم.`
       ]
     };
   }
@@ -1170,6 +1170,7 @@
     const systemPrompt = [
       'أنت مدرب لياقة وتغذية ذكي ومعتمد داخل تطبيق "وزنة" (مبدأ التطبيق: غير صحي بس تنحف — الأهم الالتزام بالسعرات والبروتين والاستمرارية بدون حرمان مفرط).',
       'تحدث بالعربية بأسلوب مباشر وعملي وواضح، مع أرقام دقيقة ونقاط مختصرة مفيدة دون إطالة أو فلسفة زائدة، ولا تذكر أي تفاصيل تقنية عن البرمجة أو واجهات API.',
+      'إذا كتب المستخدم كلاماً غير واضح أو عشوائياً، اطلب منه بلطف وبشكل مباشر توضيح سؤاله عن التغذية أو السعرات أو التمرين.',
       `بيانات المستخدم الحالية: الاسم=${state.userName || 'المتدرب'}، الهدف=${GOAL_NAMES[state.goal] || state.goal}، نوع التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الوزن المستهدف=${state.targetWeight} كجم، السعرات اليومية المستهدفة=${state.dailyTargetCalories} سعرة، المستهلك اليوم=${dayLog.calories} سعرة، المتبقي اليوم=${remaining} سعرة، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المسجلة/المطلوبة=${dayLog.steps}/${state.targetSteps}، الماء المسجل/المطلوب=${dayLog.waterLiters}/${state.targetWaterLiters} لتر.`
     ].join('\n');
 
@@ -1200,7 +1201,14 @@
     });
 
     if (!response.ok) {
-      throw new Error('تعذر الاتصال بخادم Groq حالياً، تحقق من المفتاح أو الاتصال.');
+      let apiErrMsg = '';
+      try {
+        const errJson = await response.json();
+        apiErrMsg = errJson?.error?.message || '';
+      } catch {
+        // تجاهل خطأ قراءة JSON
+      }
+      throw new Error(apiErrMsg ? `Groq (${response.status}): ${apiErrMsg}` : `Groq (${response.status})`);
     }
 
     const data = await response.json();
@@ -1241,9 +1249,9 @@
       pushSessionMessage('bot', formatReplyAsText(result.reply));
       setCoachStatus(result.usedAi ? 'متصل • إجابات مخصصة لخطتك' : 'جاهز لمساعدتك');
     } catch (err) {
-      const fallback = presetId ? coachAnswer(presetId) : buildLocalCoachReply(cleaned);
-      pushSessionMessage('bot', formatReplyAsText(fallback));
-      setCoachStatus(err?.message || 'تم الرد وفق بيانات خطتك الحالية.');
+      const reason = err?.message || 'تعذر الاتصال بالخادم';
+      setCoachStatus(`تنبيه: ${reason}`);
+      pushSessionMessage('bot', `تعذر إتمام الطلب المباشر الآن (${reason}). تأكد من صحة مفتاح Groq واتصال الإنترنت.`);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       if (inputEl && hasStartedSession) inputEl.focus();
