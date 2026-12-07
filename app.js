@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = 'wazna_state_v1';
-  const GEMINI_API_KEY_STORAGE = 'wazna_gemini_api_key_v1';
-  const GEMINI_MODEL = 'gemini-2.5-flash';
+  const GROQ_API_KEY_STORAGE = 'wazna_groq_api_key_v1';
+  const GROQ_MODEL = 'llama-3.3-70b-versatile';
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const GOAL_NAMES = {
@@ -918,18 +918,18 @@
     renderMainApp();
   });
 
-  function getSavedGeminiKey() {
+  function getSavedGroqKey() {
     try {
-      return localStorage.getItem(GEMINI_API_KEY_STORAGE) || '';
+      return localStorage.getItem(GROQ_API_KEY_STORAGE) || '';
     } catch {
       return '';
     }
   }
 
-  function setSavedGeminiKey(key) {
+  function setSavedGroqKey(key) {
     try {
-      if (key) localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
-      else localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+      if (key) localStorage.setItem(GROQ_API_KEY_STORAGE, key);
+      else localStorage.removeItem(GROQ_API_KEY_STORAGE);
     } catch {
       // تجاهل أخطاء التخزين
     }
@@ -1070,11 +1070,11 @@
     }
 
     return {
-      title: 'جواب سؤالك في وزنة',
+      title: 'خطة يومك في وزنة',
       body: `بخصوص "${q}": ربطنا إجابتك بخطتك الحالية (${GOAL_NAMES[state.goal] || 'خسارة دهون'} • ${state.dailyTargetCalories} سعرة يومياً، وزنك الحالي ${state.currentWeight} كجم وهدفك ${state.targetWeight} كجم).`,
       points: [
         `المتبقي لك اليوم: ${remaining} سعرة • البروتين المستهدف: ${state.protein} جم.`,
-        'اكتب تفاصيل أكثر أو اربط مفتاح Gemini API في الأسفل إذا أردت إجابة تحليلية موسعة.'
+        'الأهم التزامك بالسعرات والبروتين يومياً دون حرمان مفرط.'
       ]
     };
   }
@@ -1156,7 +1156,7 @@
   }
 
   async function resolveCoachReply(questionText, presetId) {
-    const apiKey = getSavedGeminiKey();
+    const apiKey = getSavedGroqKey();
     if (!apiKey) {
       if (presetId) {
         return { reply: coachAnswer(presetId), usedAi: false };
@@ -1164,41 +1164,54 @@
       return { reply: buildLocalCoachReply(questionText), usedAi: false };
     }
 
-    const remaining = Math.max(0, state.dailyTargetCalories - getDayCalories(selectedDateKey));
-    const historyText = activeSessionHistory
-      .slice(-6)
-      .map((m) => `${m.role === 'user' ? 'المستخدم' : 'المدرب'}: ${m.text}`)
-      .join('\n');
+    const dayLog = ensureDayLog(selectedDateKey);
+    const remaining = Math.max(0, state.dailyTargetCalories - dayLog.calories);
 
-    const prompt = [
-      'أنت مدرب لياقة وتغذية عربي مبسط للمبتدئين داخل تطبيق "وزنة". أجب بالعربية بوضوح واختصار عملي دون تعقيد.',
-      `بيانات المستخدم: الاسم=${state.userName || 'مستخدم'}، الهدف=${GOAL_NAMES[state.goal] || state.goal}، التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الهدف=${state.targetWeight} كجم، السعرات اليومية=${state.dailyTargetCalories}، المتبقي اليوم=${remaining}، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المطلوبة=${state.targetSteps}، الماء المطلوب=${state.targetWaterLiters} لتر.`,
-      historyText ? `سياق المحادثة:\n${historyText}` : '',
-      `سؤال المستخدم: ${questionText}`
-    ].filter(Boolean).join('\n');
+    const systemPrompt = [
+      'أنت مدرب لياقة وتغذية ذكي ومعتمد داخل تطبيق "وزنة" (مبدأ التطبيق: غير صحي بس تنحف — الأهم الالتزام بالسعرات والبروتين والاستمرارية بدون حرمان مفرط).',
+      'تحدث بالعربية بأسلوب مباشر وعملي وواضح، مع أرقام دقيقة ونقاط مختصرة مفيدة دون إطالة أو فلسفة زائدة، ولا تذكر أي تفاصيل تقنية عن البرمجة أو واجهات API.',
+      `بيانات المستخدم الحالية: الاسم=${state.userName || 'المتدرب'}، الهدف=${GOAL_NAMES[state.goal] || state.goal}، نوع التدريب=${TRAINING_NAMES[state.training] || state.training}، الوزن الحالي=${state.currentWeight} كجم، الوزن المستهدف=${state.targetWeight} كجم، السعرات اليومية المستهدفة=${state.dailyTargetCalories} سعرة، المستهلك اليوم=${dayLog.calories} سعرة، المتبقي اليوم=${remaining} سعرة، البروتين=${state.protein} جم، الكارب=${state.carbs} جم، الدهون=${state.fats} جم، الخطوات المسجلة/المطلوبة=${dayLog.steps}/${state.targetSteps}، الماء المسجل/المطلوب=${dayLog.waterLiters}/${state.targetWaterLiters} لتر.`
+    ].join('\n');
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(endpoint, {
+    const messages = [{ role: 'system', content: systemPrompt }];
+    activeSessionHistory.slice(-8).forEach((m) => {
+      messages.push({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        content: m.text
+      });
+    });
+
+    if (messages[messages.length - 1]?.content !== questionText) {
+      messages.push({ role: 'user', content: questionText });
+    }
+
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
+        model: GROQ_MODEL,
+        messages,
+        temperature: 0.6,
+        max_tokens: 700
       })
     });
 
     if (!response.ok) {
-      throw new Error('تعذر الاتصال بواجهة Gemini، تحقق من صحة المفتاح أو الشبكة.');
+      throw new Error('تعذر الاتصال بخادم Groq حالياً، تحقق من المفتاح أو الاتصال.');
     }
 
     const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    const text = data?.choices?.[0]?.message?.content?.trim();
     if (!text) {
-      throw new Error('لم يرد نموذج Gemini بنص واضح.');
+      throw new Error('لم يرد المدرب بنص واضح.');
     }
 
     return {
       reply: {
-        title: 'إجابة كوتش وزنة',
+        title: '',
         body: text,
         points: []
       },
@@ -1221,20 +1234,16 @@
     if (inputEl) inputEl.value = '';
     if (submitBtn) submitBtn.disabled = true;
 
-    setCoachStatus(getSavedGeminiKey() ? 'جاري إرسال سؤالك إلى Gemini...' : 'جاري تجهيز رد المدرب...');
+    setCoachStatus('جاري تحليل سؤالك وفق خطتك...');
 
     try {
       const result = await resolveCoachReply(cleaned, presetId);
       pushSessionMessage('bot', formatReplyAsText(result.reply));
-      setCoachStatus(
-        result.usedAi
-          ? 'تم توليد الرد عبر Gemini بناءً على بيانات خطتك.'
-          : 'الردود المدمجة مفعّلة (مفتاح Gemini اختياري).'
-      );
+      setCoachStatus(result.usedAi ? 'متصل • إجابات مخصصة لخطتك' : 'جاهز لمساعدتك');
     } catch (err) {
       const fallback = presetId ? coachAnswer(presetId) : buildLocalCoachReply(cleaned);
       pushSessionMessage('bot', formatReplyAsText(fallback));
-      setCoachStatus(err?.message || 'تعذر الاتصال بـ Gemini؛ تم عرض الرد المحلي.');
+      setCoachStatus(err?.message || 'تم الرد وفق بيانات خطتك الحالية.');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       if (inputEl && hasStartedSession) inputEl.focus();
@@ -1243,15 +1252,11 @@
 
   function openCoachModal() {
     const modal = document.getElementById('coachModal');
-    const keyInput = document.getElementById('geminiApiKeyInput');
+    const keyInput = document.getElementById('groqApiKeyInput');
     if (keyInput) {
-      keyInput.value = getSavedGeminiKey();
+      keyInput.value = getSavedGroqKey();
     }
-    setCoachStatus(
-      getSavedGeminiKey()
-        ? 'وضع Gemini API مفعّل على جهازك'
-        : 'الردود المدمجة مفعّلة (مفتاح Gemini اختياري)'
-    );
+    setCoachStatus(getSavedGroqKey() ? 'متصل • إجابات مخصصة لخطتك' : 'جاهز لمساعدتك');
 
     startFreshCoachSession();
     modal.classList.remove('hidden');
@@ -1278,27 +1283,27 @@
     });
   }
 
-  const saveGeminiKeyBtn = document.getElementById('saveGeminiKeyBtn');
-  const clearGeminiKeyBtn = document.getElementById('clearGeminiKeyBtn');
-  const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+  const saveGroqKeyBtn = document.getElementById('saveGroqKeyBtn');
+  const clearGroqKeyBtn = document.getElementById('clearGroqKeyBtn');
+  const groqApiKeyInput = document.getElementById('groqApiKeyInput');
 
-  if (saveGeminiKeyBtn && geminiApiKeyInput) {
-    saveGeminiKeyBtn.addEventListener('click', () => {
-      const val = geminiApiKeyInput.value.trim();
-      setSavedGeminiKey(val);
+  if (saveGroqKeyBtn && groqApiKeyInput) {
+    saveGroqKeyBtn.addEventListener('click', () => {
+      const val = groqApiKeyInput.value.trim();
+      setSavedGroqKey(val);
       setCoachStatus(
         val
-          ? 'تم حفظ مفتاح Gemini API محلياً على متصفحك.'
-          : 'لم يتم إدخال مفتاح؛ سيعمل المدرب بالردود المدمجة.'
+          ? 'تم حفظ مفتاح Groq على جهازك بنجاح.'
+          : 'لم يتم إدخال مفتاح.'
       );
     });
   }
 
-  if (clearGeminiKeyBtn && geminiApiKeyInput) {
-    clearGeminiKeyBtn.addEventListener('click', () => {
-      geminiApiKeyInput.value = '';
-      setSavedGeminiKey('');
-      setCoachStatus('تم حذف مفتاح Gemini API من المتصفح.');
+  if (clearGroqKeyBtn && groqApiKeyInput) {
+    clearGroqKeyBtn.addEventListener('click', () => {
+      groqApiKeyInput.value = '';
+      setSavedGroqKey('');
+      setCoachStatus('تم حذف المفتاح من هذا الجهاز.');
     });
   }
 
