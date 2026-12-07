@@ -24,12 +24,17 @@
           <span class="step-chip">خطوة ١ من ٣</span>
         </div>
         <h1>أهلاً بك في وزنة</h1>
-        <p>أدخل اسمك وبياناتك الأساسية لنحسب احتياجك اليومي بدقة.</p>
+        <p>أدخل اسم المستخدم وبياناتك الأساسية لنحسب احتياجك اليومي بدقة.</p>
       </header>
 
       <div id="step1Alert" class="coral-alert hidden"></div>
 
       <div class="white-card">
+        <div class="form-group">
+          <label for="usernameInput">اسم المستخدم (لحفظ حسابك على هذا الجهاز)</label>
+          <input type="text" id="usernameInput" placeholder="مثال: ahmad_sulmi" autocomplete="username" />
+        </div>
+
         <div class="form-group">
           <label for="nameInput">الاسم</label>
           <input type="text" id="nameInput" placeholder="اكتب اسمك" autocomplete="name" />
@@ -297,6 +302,17 @@
               <p id="homeSleepSummary">النوم المستهدف: 0 ساعات يومياً</p>
             </div>
             <button type="button" class="charcoal-btn" id="homeLogMealBtn">تسجيل</button>
+          </div>
+
+          <div class="white-card" style="margin-top: 12px;">
+            <div class="card-title">إدارة الحساب والنسخة الاحتياطية</div>
+            <p id="currentAccountLabel" style="font-size: 13px; color: var(--muted); margin-bottom: 10px;"></p>
+            <div class="coach-ai-actions" style="flex-wrap: wrap; gap: 8px;">
+              <button type="button" class="outline-charcoal-btn no-margin" id="switchUserBtn">تبديل اسم المستخدم</button>
+              <button type="button" class="outline-charcoal-btn no-margin" id="exportBackupBtn">تصدير نسخة</button>
+              <button type="button" class="outline-charcoal-btn no-margin" id="importBackupBtn">استيراد نسخة</button>
+              <input type="file" id="importBackupFileInput" accept="application/json" class="hidden" />
+            </div>
           </div>
 
           <button type="button" class="outline-charcoal-btn" id="resetAllBtn">إعادة ضبط جميع البيانات</button>
