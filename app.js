@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = 'wazna_state_v1';
   const GROQ_API_KEY_STORAGE = 'wazna_groq_api_key_v1';
-  const GROQ_MODEL = 'llama-3.3-70b-versatile';
+  const GROQ_MODEL = 'openai/gpt-oss-120b';
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const GOAL_NAMES = {
