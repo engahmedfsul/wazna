@@ -24,15 +24,15 @@
           <span class="step-chip">خطوة ١ من ٣</span>
         </div>
         <h1>أهلاً بك في وزنة</h1>
-        <p>أدخل اسم المستخدم وبياناتك الأساسية لنحسب احتياجك اليومي بدقة.</p>
+        <p>أدخل رقم جوالك وبياناتك الأساسية لنحسب احتياجك اليومي بدقة.</p>
       </header>
 
       <div id="step1Alert" class="coral-alert hidden"></div>
 
       <div class="white-card">
         <div class="form-group">
-          <label for="usernameInput">اسم المستخدم (لحفظ حسابك على هذا الجهاز)</label>
-          <input type="text" id="usernameInput" placeholder="مثال: ahmad_sulmi" autocomplete="username" />
+          <label for="phoneInput">رقم الجوال (لحفظ حسابك على هذا الجهاز)</label>
+          <input type="tel" id="phoneInput" placeholder="مثال: 05xxxxxxxx أو +9665xxxxxxxx" autocomplete="tel" dir="ltr" />
         </div>
 
         <div class="form-group">
@@ -308,7 +308,7 @@
             <div class="card-title">إدارة الحساب والنسخة الاحتياطية</div>
             <p id="currentAccountLabel" style="font-size: 13px; color: var(--muted); margin-bottom: 10px;"></p>
             <div class="coach-ai-actions" style="flex-wrap: wrap; gap: 8px;">
-              <button type="button" class="outline-charcoal-btn no-margin" id="switchUserBtn">تبديل اسم المستخدم</button>
+              <button type="button" class="outline-charcoal-btn no-margin" id="switchUserBtn">تبديل رقم الجوال</button>
               <button type="button" class="outline-charcoal-btn no-margin" id="exportBackupBtn">تصدير نسخة</button>
               <button type="button" class="outline-charcoal-btn no-margin" id="importBackupBtn">استيراد نسخة</button>
               <input type="file" id="importBackupFileInput" accept="application/json" class="hidden" />
