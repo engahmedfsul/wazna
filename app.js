@@ -1,7 +1,7 @@
 (() => {
   const LEGACY_STORAGE_KEY = 'wazna_state_v1';
-  const USERS_INDEX_KEY = 'wazna_users_index_v1';
-  const ACTIVE_USER_KEY = 'wazna_active_user_v1';
+  const USERS_INDEX_KEY = 'wazna_phones_index_v1';
+  const ACTIVE_USER_KEY = 'wazna_active_phone_v1';
   const GROQ_API_KEY_STORAGE = 'wazna_groq_api_key_v1';
   const GROQ_MODEL = 'openai/gpt-oss-120b';
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -18,19 +18,31 @@
     mixed: 'مكس'
   };
 
-  function normalizeUsername(raw) {
-    return String(raw || '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_\u0600-\u06FF-]/g, '');
+  function normalizePhone(raw) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const easternDigits = '۰۱۲۳۴۵۶۷۸۹';
+    let str = String(raw || '').trim();
+
+    for (let i = 0; i < 10; i += 1) {
+      str = str.replaceAll(arabicDigits[i], String(i));
+      str = str.replaceAll(easternDigits[i], String(i));
+    }
+
+    let digits = str.replace(/\D/g, '');
+    if (digits.startsWith('00')) {
+      digits = digits.slice(2);
+    }
+    if (digits.startsWith('9665') && digits.length === 12) {
+      digits = `0${digits.slice(3)}`;
+    }
+    return digits;
   }
 
-  function getUserStorageKey(username) {
-    return `wazna_user_state_v1_${username}`;
+  function getPhoneStorageKey(phone) {
+    return `wazna_phone_state_v1_${phone}`;
   }
 
-  function loadUsersIndex() {
+  function loadPhonesIndex() {
     try {
       const raw = localStorage.getItem(USERS_INDEX_KEY);
       const list = raw ? JSON.parse(raw) : [];
@@ -40,29 +52,29 @@
     }
   }
 
-  function registerUserInIndex(username) {
-    if (!username) return;
-    const list = loadUsersIndex();
-    if (!list.includes(username)) {
-      list.unshift(username);
+  function registerPhoneInIndex(phone) {
+    if (!phone) return;
+    const list = loadPhonesIndex();
+    if (!list.includes(phone)) {
+      list.unshift(phone);
       localStorage.setItem(USERS_INDEX_KEY, JSON.stringify(list));
     }
   }
 
-  function getActiveUsername() {
+  function getActivePhone() {
     try {
-      return normalizeUsername(localStorage.getItem(ACTIVE_USER_KEY) || '');
+      return normalizePhone(localStorage.getItem(ACTIVE_USER_KEY) || '');
     } catch {
       return '';
     }
   }
 
-  function setActiveUsername(username) {
+  function setActivePhone(phone) {
     try {
-      const clean = normalizeUsername(username);
+      const clean = normalizePhone(phone);
       if (clean) {
         localStorage.setItem(ACTIVE_USER_KEY, clean);
-        registerUserInIndex(clean);
+        registerPhoneInIndex(clean);
       } else {
         localStorage.removeItem(ACTIVE_USER_KEY);
       }
@@ -92,10 +104,10 @@
     return `${WEEKDAY_NAMES_AR[dt.getDay()]} ${d}/${m}`;
   }
 
-  function createDefaultState(username = '') {
+  function createDefaultState(phone = '') {
     const todayKey = toDateKey(new Date());
     return {
-      username,
+      phone,
       isConfigured: false,
       userName: '',
       gender: 'male',
@@ -130,12 +142,12 @@
     };
   }
 
-  function mergeStateWithDefaults(parsed, username = '') {
-    const fallback = createDefaultState(username);
+  function mergeStateWithDefaults(parsed, phone = '') {
+    const fallback = createDefaultState(phone);
     const merged = {
       ...fallback,
       ...(parsed && typeof parsed === 'object' ? parsed : {}),
-      username: normalizeUsername(parsed?.username || username),
+      phone: normalizePhone(parsed?.phone || phone),
       userName: typeof parsed?.userName === 'string' ? parsed.userName : '',
       dailyLogs: parsed && typeof parsed.dailyLogs === 'object' && parsed.dailyLogs !== null
         ? parsed.dailyLogs
@@ -152,44 +164,44 @@
     return merged;
   }
 
-  function loadStateForUsername(username) {
-    const cleanUser = normalizeUsername(username);
+  function loadStateForPhone(phone) {
+    const cleanPhone = normalizePhone(phone);
     try {
-      if (cleanUser) {
-        const raw = localStorage.getItem(getUserStorageKey(cleanUser));
+      if (cleanPhone) {
+        const raw = localStorage.getItem(getPhoneStorageKey(cleanPhone));
         if (raw) {
-          return mergeStateWithDefaults(JSON.parse(raw), cleanUser);
+          return mergeStateWithDefaults(JSON.parse(raw), cleanPhone);
         }
       }
 
       const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (legacyRaw) {
         const legacyParsed = JSON.parse(legacyRaw);
-        const migrated = mergeStateWithDefaults(legacyParsed, cleanUser);
-        if (cleanUser) {
-          localStorage.setItem(getUserStorageKey(cleanUser), JSON.stringify(migrated));
+        const migrated = mergeStateWithDefaults(legacyParsed, cleanPhone);
+        if (cleanPhone) {
+          localStorage.setItem(getPhoneStorageKey(cleanPhone), JSON.stringify(migrated));
         }
         return migrated;
       }
 
-      return createDefaultState(cleanUser);
+      return createDefaultState(cleanPhone);
     } catch {
-      return createDefaultState(cleanUser);
+      return createDefaultState(cleanPhone);
     }
   }
 
-  let activeUsername = getActiveUsername();
-  let state = loadStateForUsername(activeUsername);
+  let activePhone = getActivePhone();
+  let state = loadStateForPhone(activePhone);
   let selectedDateKey = toDateKey(new Date());
   let showPostSetupGuide = false;
 
   function saveState() {
-    const cleanUser = normalizeUsername(state.username || activeUsername);
-    if (cleanUser) {
-      activeUsername = cleanUser;
-      state.username = cleanUser;
-      setActiveUsername(cleanUser);
-      localStorage.setItem(getUserStorageKey(cleanUser), JSON.stringify(state));
+    const cleanPhone = normalizePhone(state.phone || activePhone);
+    if (cleanPhone) {
+      activePhone = cleanPhone;
+      state.phone = cleanPhone;
+      setActivePhone(cleanPhone);
+      localStorage.setItem(getPhoneStorageKey(cleanPhone), JSON.stringify(state));
     }
     localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(state));
   }
@@ -360,7 +372,7 @@
     el.classList.add('hidden');
   }
 
-  const usernameInput = document.getElementById('usernameInput');
+  const phoneInput = document.getElementById('phoneInput');
   const nameInput = document.getElementById('nameInput');
   const ageInput = document.getElementById('ageInput');
   const heightInput = document.getElementById('heightInput');
@@ -372,7 +384,7 @@
     document.querySelectorAll('.gender-option').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.gender === state.gender);
     });
-    if (usernameInput) usernameInput.value = state.username || activeUsername || '';
+    if (phoneInput) phoneInput.value = state.phone || activePhone || '';
     if (nameInput) nameInput.value = state.userName || '';
     ageInput.value = state.age || '';
     heightInput.value = state.height || '';
@@ -380,16 +392,16 @@
     activitySelect.value = String(state.activityMultiplier || 1.375);
   }
 
-  if (usernameInput) {
-    usernameInput.addEventListener('blur', () => {
-      const candidate = normalizeUsername(usernameInput.value);
-      if (candidate && candidate !== activeUsername) {
-        const existingRaw = localStorage.getItem(getUserStorageKey(candidate));
+  if (phoneInput) {
+    phoneInput.addEventListener('blur', () => {
+      const candidate = normalizePhone(phoneInput.value);
+      if (candidate && candidate !== activePhone) {
+        const existingRaw = localStorage.getItem(getPhoneStorageKey(candidate));
         if (existingRaw) {
-          activeUsername = candidate;
-          state = loadStateForUsername(candidate);
+          activePhone = candidate;
+          state = loadStateForPhone(candidate);
           if (state.isConfigured) {
-            setActiveUsername(candidate);
+            setActivePhone(candidate);
             showMainApp();
           } else {
             syncStep1InputsFromState();
@@ -408,16 +420,16 @@
   });
 
   document.getElementById('toStep2Btn').addEventListener('click', () => {
-    const rawUsername = usernameInput ? usernameInput.value : state.username;
-    const cleanUsername = normalizeUsername(rawUsername);
+    const rawPhone = phoneInput ? phoneInput.value : state.phone;
+    const cleanPhone = normalizePhone(rawPhone);
     const userName = nameInput ? nameInput.value.trim() : '';
     const age = Number(ageInput.value);
     const height = Number(heightInput.value);
     const weight = Number(weightInput.value);
     const activity = Number(activitySelect.value);
 
-    if (!cleanUsername || cleanUsername.length < 2) {
-      showAlert(step1Alert, 'اكتب اسم مستخدم واضح (حرفان على الأقل) لحفظ حسابك.');
+    if (!cleanPhone || cleanPhone.length < 8) {
+      showAlert(step1Alert, 'أدخل رقم جوال صحيح لحفظ حسابك.');
       return;
     }
     if (!userName) {
@@ -438,15 +450,15 @@
     }
 
     hideAlert(step1Alert);
-    if (cleanUsername !== activeUsername) {
-      const existing = localStorage.getItem(getUserStorageKey(cleanUsername));
+    if (cleanPhone !== activePhone) {
+      const existing = localStorage.getItem(getPhoneStorageKey(cleanPhone));
       if (existing && !state.isConfigured) {
-        state = loadStateForUsername(cleanUsername);
+        state = loadStateForPhone(cleanPhone);
       }
     }
 
-    activeUsername = cleanUsername;
-    state.username = cleanUsername;
+    activePhone = cleanPhone;
+    state.phone = cleanPhone;
     state.userName = userName;
     state.age = age;
     state.height = height;
@@ -661,7 +673,7 @@
 
     const accountLabelEl = document.getElementById('currentAccountLabel');
     if (accountLabelEl) {
-      accountLabelEl.textContent = `اسم المستخدم المحفوظ: ${state.username || activeUsername || 'غير محدد'}`;
+      accountLabelEl.textContent = `رقم الجوال المحفوظ: ${state.phone || activePhone || 'غير محدد'}`;
     }
 
     document.getElementById('heroCurrentWeight').textContent = `${currentW}`;
@@ -735,15 +747,15 @@
   const switchUserBtn = document.getElementById('switchUserBtn');
   if (switchUserBtn) {
     switchUserBtn.addEventListener('click', () => {
-      const users = loadUsersIndex().filter((u) => u && u !== activeUsername);
-      const hint = users.length > 0 ? ` (المسجلون سابقاً: ${users.join(', ')})` : '';
-      const input = prompt(`أدخل اسم المستخدم للتبديل أو إنشاء حساب جديد${hint}:`);
+      const phones = loadPhonesIndex().filter((p) => p && p !== activePhone);
+      const hint = phones.length > 0 ? ` (الأرقام المسجلة سابقاً: ${phones.join(', ')})` : '';
+      const input = prompt(`أدخل رقم الجوال للتبديل أو إنشاء حساب جديد${hint}:`);
       if (!input) return;
-      const clean = normalizeUsername(input);
-      if (!clean || clean.length < 2) return;
-      activeUsername = clean;
-      state = loadStateForUsername(clean);
-      setActiveUsername(clean);
+      const clean = normalizePhone(input);
+      if (!clean || clean.length < 8) return;
+      activePhone = clean;
+      state = loadStateForPhone(clean);
+      setActivePhone(clean);
       selectedDateKey = toDateKey(new Date());
       showPostSetupGuide = false;
       if (state.isConfigured) {
@@ -761,14 +773,14 @@
       const payload = {
         app: 'wazna',
         exportedAt: new Date().toISOString(),
-        username: state.username || activeUsername || 'user',
+        phone: state.phone || activePhone || 'user',
         state
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `wazna-${payload.username}-${toDateKey(new Date())}.json`;
+      a.download = `wazna-${payload.phone}-${toDateKey(new Date())}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -789,9 +801,9 @@
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           const importedState = parsed && parsed.state ? parsed.state : parsed;
-          const targetUser = normalizeUsername(parsed?.username || importedState?.username || activeUsername || 'user');
-          activeUsername = targetUser;
-          state = mergeStateWithDefaults(importedState, targetUser);
+          const targetPhone = normalizePhone(parsed?.phone || importedState?.phone || activePhone || '0500000000');
+          activePhone = targetPhone;
+          state = mergeStateWithDefaults(importedState, targetPhone);
           state.isConfigured = true;
           saveState();
           showMainApp();
@@ -805,12 +817,12 @@
   }
 
   document.getElementById('resetAllBtn').addEventListener('click', () => {
-    const cleanUser = normalizeUsername(state.username || activeUsername);
-    if (cleanUser) {
-      localStorage.removeItem(getUserStorageKey(cleanUser));
+    const cleanPhone = normalizePhone(state.phone || activePhone);
+    if (cleanPhone) {
+      localStorage.removeItem(getPhoneStorageKey(cleanPhone));
     }
     localStorage.removeItem(LEGACY_STORAGE_KEY);
-    state = createDefaultState(cleanUser);
+    state = createDefaultState(cleanPhone);
     selectedDateKey = toDateKey(new Date());
     showPostSetupGuide = false;
     syncStep1InputsFromState();
@@ -1525,7 +1537,7 @@
   syncStep1InputsFromState();
   setTimeout(() => {
     splashScreen.classList.add('hidden');
-    if (activeUsername && state.isConfigured) {
+    if (activePhone && state.isConfigured) {
       showMainApp();
     } else {
       showFlowStep(1);
