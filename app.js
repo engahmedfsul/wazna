@@ -4,6 +4,8 @@
   const ACTIVE_USER_KEY = 'wazna_active_phone_v1';
   const GROQ_API_KEY_STORAGE = 'wazna_groq_api_key_v1';
   const GROQ_MODEL = 'openai/gpt-oss-120b';
+  const SUPABASE_URL = 'https://fsoqumyagjkambcbdiqu.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_9dA1Ul97bsMOT_Nzr1ptwg_JKeN6eer';
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const GOAL_NAMES = {
@@ -190,6 +192,80 @@
     }
   }
 
+  function hasCloudConfig() {
+    return Boolean(
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.startsWith('ضع_')
+    );
+  }
+
+  async function syncStateToCloud(targetState = state) {
+    const cleanPhone = normalizePhone(targetState?.phone || activePhone);
+    if (!cleanPhone || !hasCloudConfig()) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/wazna_profiles?on_conflict=phone`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify([{
+          phone: cleanPhone,
+          state_json: targetState,
+          updated_at: new Date().toISOString()
+        }])
+      });
+    } catch {
+      // يبقى الحفظ المحلي شغالاً دون تعطيل التجربة
+    }
+  }
+
+  async function fetchCloudStateForPhone(phone) {
+    const cleanPhone = normalizePhone(phone);
+    if (!cleanPhone || !hasCloudConfig()) return null;
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/wazna_profiles?phone=eq.${encodeURIComponent(cleanPhone)}&select=state_json&limit=1`,
+        {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        }
+      );
+      if (!res.ok) return null;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0 && rows[0]?.state_json) {
+        return mergeStateWithDefaults(rows[0].state_json, cleanPhone);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function deleteCloudStateForPhone(phone) {
+    const cleanPhone = normalizePhone(phone);
+    if (!cleanPhone || !hasCloudConfig()) return;
+    try {
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/wazna_profiles?phone=eq.${encodeURIComponent(cleanPhone)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        }
+      );
+    } catch {
+      // تجاهل أخطاء الشبكة
+    }
+  }
+
   let activePhone = getActivePhone();
   let state = loadStateForPhone(activePhone);
   let selectedDateKey = toDateKey(new Date());
@@ -202,8 +278,24 @@
       state.phone = cleanPhone;
       setActivePhone(cleanPhone);
       localStorage.setItem(getPhoneStorageKey(cleanPhone), JSON.stringify(state));
+      void syncStateToCloud(state);
     }
     localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(state));
+  }
+
+  async function hydratePhoneFromCloudIfExists(phone) {
+    const cleanPhone = normalizePhone(phone);
+    if (!cleanPhone) return false;
+    const cloudState = await fetchCloudStateForPhone(cleanPhone);
+    if (cloudState && cloudState.isConfigured) {
+      activePhone = cleanPhone;
+      state = cloudState;
+      setActivePhone(cleanPhone);
+      localStorage.setItem(getPhoneStorageKey(cleanPhone), JSON.stringify(state));
+      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(state));
+      return true;
+    }
+    return false;
   }
 
   function ensureDayLog(dateKey) {
@@ -393,20 +485,26 @@
   }
 
   if (phoneInput) {
-    phoneInput.addEventListener('blur', () => {
+    phoneInput.addEventListener('blur', async () => {
       const candidate = normalizePhone(phoneInput.value);
-      if (candidate && candidate !== activePhone) {
-        const existingRaw = localStorage.getItem(getPhoneStorageKey(candidate));
-        if (existingRaw) {
-          activePhone = candidate;
-          state = loadStateForPhone(candidate);
-          if (state.isConfigured) {
-            setActivePhone(candidate);
-            showMainApp();
-          } else {
-            syncStep1InputsFromState();
-          }
+      if (!candidate || candidate.length < 8) return;
+
+      const existingRaw = localStorage.getItem(getPhoneStorageKey(candidate));
+      if (existingRaw) {
+        activePhone = candidate;
+        state = loadStateForPhone(candidate);
+        if (state.isConfigured) {
+          setActivePhone(candidate);
+          showMainApp();
+        } else {
+          syncStep1InputsFromState();
         }
+        return;
+      }
+
+      const loadedCloud = await hydratePhoneFromCloudIfExists(candidate);
+      if (loadedCloud) {
+        showMainApp();
       }
     });
   }
@@ -419,7 +517,7 @@
     });
   });
 
-  document.getElementById('toStep2Btn').addEventListener('click', () => {
+  document.getElementById('toStep2Btn').addEventListener('click', async () => {
     const rawPhone = phoneInput ? phoneInput.value : state.phone;
     const cleanPhone = normalizePhone(rawPhone);
     const userName = nameInput ? nameInput.value.trim() : '';
@@ -452,8 +550,14 @@
     hideAlert(step1Alert);
     if (cleanPhone !== activePhone) {
       const existing = localStorage.getItem(getPhoneStorageKey(cleanPhone));
-      if (existing && !state.isConfigured) {
+      if (existing) {
         state = loadStateForPhone(cleanPhone);
+      } else {
+        const loadedCloud = await hydratePhoneFromCloudIfExists(cleanPhone);
+        if (loadedCloud) {
+          showMainApp();
+          return;
+        }
       }
     }
 
@@ -746,18 +850,24 @@
 
   const switchUserBtn = document.getElementById('switchUserBtn');
   if (switchUserBtn) {
-    switchUserBtn.addEventListener('click', () => {
+    switchUserBtn.addEventListener('click', async () => {
       const phones = loadPhonesIndex().filter((p) => p && p !== activePhone);
       const hint = phones.length > 0 ? ` (الأرقام المسجلة سابقاً: ${phones.join(', ')})` : '';
       const input = prompt(`أدخل رقم الجوال للتبديل أو إنشاء حساب جديد${hint}:`);
       if (!input) return;
       const clean = normalizePhone(input);
       if (!clean || clean.length < 8) return;
+
       activePhone = clean;
       state = loadStateForPhone(clean);
       setActivePhone(clean);
       selectedDateKey = toDateKey(new Date());
       showPostSetupGuide = false;
+
+      if (!state.isConfigured) {
+        await hydratePhoneFromCloudIfExists(clean);
+      }
+
       if (state.isConfigured) {
         showMainApp();
       } else {
@@ -816,10 +926,11 @@
     });
   }
 
-  document.getElementById('resetAllBtn').addEventListener('click', () => {
+  document.getElementById('resetAllBtn').addEventListener('click', async () => {
     const cleanPhone = normalizePhone(state.phone || activePhone);
     if (cleanPhone) {
       localStorage.removeItem(getPhoneStorageKey(cleanPhone));
+      await deleteCloudStateForPhone(cleanPhone);
     }
     localStorage.removeItem(LEGACY_STORAGE_KEY);
     state = createDefaultState(cleanPhone);
@@ -1535,10 +1646,17 @@
   });
 
   syncStep1InputsFromState();
-  setTimeout(() => {
+  setTimeout(async () => {
+    if (activePhone && !state.isConfigured) {
+      await hydratePhoneFromCloudIfExists(activePhone);
+    }
+
     splashScreen.classList.add('hidden');
     if (activePhone && state.isConfigured) {
       showMainApp();
+      void hydratePhoneFromCloudIfExists(activePhone).then((updated) => {
+        if (updated) renderMainApp();
+      });
     } else {
       showFlowStep(1);
     }
