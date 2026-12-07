@@ -1,5 +1,7 @@
 (() => {
-  const STORAGE_KEY = 'wazna_state_v1';
+  const LEGACY_STORAGE_KEY = 'wazna_state_v1';
+  const USERS_INDEX_KEY = 'wazna_users_index_v1';
+  const ACTIVE_USER_KEY = 'wazna_active_user_v1';
   const GROQ_API_KEY_STORAGE = 'wazna_groq_api_key_v1';
   const GROQ_MODEL = 'openai/gpt-oss-120b';
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -15,6 +17,59 @@
     strength: 'حديد',
     mixed: 'مكس'
   };
+
+  function normalizeUsername(raw) {
+    return String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_\u0600-\u06FF-]/g, '');
+  }
+
+  function getUserStorageKey(username) {
+    return `wazna_user_state_v1_${username}`;
+  }
+
+  function loadUsersIndex() {
+    try {
+      const raw = localStorage.getItem(USERS_INDEX_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function registerUserInIndex(username) {
+    if (!username) return;
+    const list = loadUsersIndex();
+    if (!list.includes(username)) {
+      list.unshift(username);
+      localStorage.setItem(USERS_INDEX_KEY, JSON.stringify(list));
+    }
+  }
+
+  function getActiveUsername() {
+    try {
+      return normalizeUsername(localStorage.getItem(ACTIVE_USER_KEY) || '');
+    } catch {
+      return '';
+    }
+  }
+
+  function setActiveUsername(username) {
+    try {
+      const clean = normalizeUsername(username);
+      if (clean) {
+        localStorage.setItem(ACTIVE_USER_KEY, clean);
+        registerUserInIndex(clean);
+      } else {
+        localStorage.removeItem(ACTIVE_USER_KEY);
+      }
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+  }
 
   function toDateKey(dateObj) {
     const y = dateObj.getFullYear();
@@ -37,9 +92,10 @@
     return `${WEEKDAY_NAMES_AR[dt.getDay()]} ${d}/${m}`;
   }
 
-  function createDefaultState() {
+  function createDefaultState(username = '') {
     const todayKey = toDateKey(new Date());
     return {
+      username,
       isConfigured: false,
       userName: '',
       gender: 'male',
@@ -74,41 +130,69 @@
     };
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createDefaultState();
-      const parsed = JSON.parse(raw);
-      const fallback = createDefaultState();
-      const merged = {
-        ...fallback,
-        ...parsed,
-        userName: typeof parsed?.userName === 'string' ? parsed.userName : '',
-        dailyLogs: parsed && typeof parsed.dailyLogs === 'object' && parsed.dailyLogs !== null
-          ? parsed.dailyLogs
-          : fallback.dailyLogs,
-        weightHistory: Array.isArray(parsed?.weightHistory) && parsed.weightHistory.length > 0
-          ? parsed.weightHistory
-          : fallback.weightHistory
-      };
+  function mergeStateWithDefaults(parsed, username = '') {
+    const fallback = createDefaultState(username);
+    const merged = {
+      ...fallback,
+      ...(parsed && typeof parsed === 'object' ? parsed : {}),
+      username: normalizeUsername(parsed?.username || username),
+      userName: typeof parsed?.userName === 'string' ? parsed.userName : '',
+      dailyLogs: parsed && typeof parsed.dailyLogs === 'object' && parsed.dailyLogs !== null
+        ? parsed.dailyLogs
+        : fallback.dailyLogs,
+      weightHistory: Array.isArray(parsed?.weightHistory) && parsed.weightHistory.length > 0
+        ? parsed.weightHistory
+        : fallback.weightHistory
+    };
 
-      const todayKey = toDateKey(new Date());
-      if (!merged.dailyLogs[todayKey]) {
-        merged.dailyLogs[todayKey] = { calories: 0, steps: 0, waterLiters: 0, meals: [] };
+    const todayKey = toDateKey(new Date());
+    if (!merged.dailyLogs[todayKey]) {
+      merged.dailyLogs[todayKey] = { calories: 0, steps: 0, waterLiters: 0, meals: [] };
+    }
+    return merged;
+  }
+
+  function loadStateForUsername(username) {
+    const cleanUser = normalizeUsername(username);
+    try {
+      if (cleanUser) {
+        const raw = localStorage.getItem(getUserStorageKey(cleanUser));
+        if (raw) {
+          return mergeStateWithDefaults(JSON.parse(raw), cleanUser);
+        }
       }
-      return merged;
+
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyParsed = JSON.parse(legacyRaw);
+        const migrated = mergeStateWithDefaults(legacyParsed, cleanUser);
+        if (cleanUser) {
+          localStorage.setItem(getUserStorageKey(cleanUser), JSON.stringify(migrated));
+        }
+        return migrated;
+      }
+
+      return createDefaultState(cleanUser);
     } catch {
-      return createDefaultState();
+      return createDefaultState(cleanUser);
     }
   }
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-
-  let state = loadState();
+  let activeUsername = getActiveUsername();
+  let state = loadStateForUsername(activeUsername);
   let selectedDateKey = toDateKey(new Date());
   let showPostSetupGuide = false;
+
+  function saveState() {
+    const cleanUser = normalizeUsername(state.username || activeUsername);
+    if (cleanUser) {
+      activeUsername = cleanUser;
+      state.username = cleanUser;
+      setActiveUsername(cleanUser);
+      localStorage.setItem(getUserStorageKey(cleanUser), JSON.stringify(state));
+    }
+    localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(state));
+  }
 
   function ensureDayLog(dateKey) {
     if (!state.dailyLogs[dateKey]) {
@@ -252,6 +336,7 @@
     step3Screen.classList.toggle('hidden', stepNumber !== 3);
     mainAppScreen.classList.add('hidden');
 
+    if (stepNumber === 1) syncStep1InputsFromState();
     if (stepNumber === 2) renderStep2();
     if (stepNumber === 3) renderStep3();
   }
@@ -275,6 +360,7 @@
     el.classList.add('hidden');
   }
 
+  const usernameInput = document.getElementById('usernameInput');
   const nameInput = document.getElementById('nameInput');
   const ageInput = document.getElementById('ageInput');
   const heightInput = document.getElementById('heightInput');
@@ -286,11 +372,31 @@
     document.querySelectorAll('.gender-option').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.gender === state.gender);
     });
+    if (usernameInput) usernameInput.value = state.username || activeUsername || '';
     if (nameInput) nameInput.value = state.userName || '';
     ageInput.value = state.age || '';
     heightInput.value = state.height || '';
     weightInput.value = state.currentWeight || '';
     activitySelect.value = String(state.activityMultiplier || 1.375);
+  }
+
+  if (usernameInput) {
+    usernameInput.addEventListener('blur', () => {
+      const candidate = normalizeUsername(usernameInput.value);
+      if (candidate && candidate !== activeUsername) {
+        const existingRaw = localStorage.getItem(getUserStorageKey(candidate));
+        if (existingRaw) {
+          activeUsername = candidate;
+          state = loadStateForUsername(candidate);
+          if (state.isConfigured) {
+            setActiveUsername(candidate);
+            showMainApp();
+          } else {
+            syncStep1InputsFromState();
+          }
+        }
+      }
+    });
   }
 
   document.querySelectorAll('.gender-option').forEach((btn) => {
@@ -302,12 +408,18 @@
   });
 
   document.getElementById('toStep2Btn').addEventListener('click', () => {
+    const rawUsername = usernameInput ? usernameInput.value : state.username;
+    const cleanUsername = normalizeUsername(rawUsername);
     const userName = nameInput ? nameInput.value.trim() : '';
     const age = Number(ageInput.value);
     const height = Number(heightInput.value);
     const weight = Number(weightInput.value);
     const activity = Number(activitySelect.value);
 
+    if (!cleanUsername || cleanUsername.length < 2) {
+      showAlert(step1Alert, 'اكتب اسم مستخدم واضح (حرفان على الأقل) لحفظ حسابك.');
+      return;
+    }
     if (!userName) {
       showAlert(step1Alert, 'اكتب اسمك أولاً.');
       return;
@@ -326,6 +438,15 @@
     }
 
     hideAlert(step1Alert);
+    if (cleanUsername !== activeUsername) {
+      const existing = localStorage.getItem(getUserStorageKey(cleanUsername));
+      if (existing && !state.isConfigured) {
+        state = loadStateForUsername(cleanUsername);
+      }
+    }
+
+    activeUsername = cleanUsername;
+    state.username = cleanUsername;
     state.userName = userName;
     state.age = age;
     state.height = height;
@@ -538,6 +659,11 @@
     const greetingPrefix = state.userName ? `أهلاً ${state.userName} • ` : '';
     document.getElementById('homeSubLabel').textContent = `${greetingPrefix}تدريب ${TRAINING_NAMES[state.training] || 'حديد'} • ${formatArabicDateLabel(selectedDateKey)}`;
 
+    const accountLabelEl = document.getElementById('currentAccountLabel');
+    if (accountLabelEl) {
+      accountLabelEl.textContent = `اسم المستخدم المحفوظ: ${state.username || activeUsername || 'غير محدد'}`;
+    }
+
     document.getElementById('heroCurrentWeight').textContent = `${currentW}`;
     document.getElementById('heroRemainingText').textContent = remainingW === 0 ? 'تم الوصول للهدف' : `متبقي ${remainingW} كجم`;
     document.getElementById('heroGoalFooter').textContent = `الهدف: ${targetW} كجم (${progressPct}%)`;
@@ -606,9 +732,85 @@
     showFlowStep(1);
   });
 
+  const switchUserBtn = document.getElementById('switchUserBtn');
+  if (switchUserBtn) {
+    switchUserBtn.addEventListener('click', () => {
+      const users = loadUsersIndex().filter((u) => u && u !== activeUsername);
+      const hint = users.length > 0 ? ` (المسجلون سابقاً: ${users.join(', ')})` : '';
+      const input = prompt(`أدخل اسم المستخدم للتبديل أو إنشاء حساب جديد${hint}:`);
+      if (!input) return;
+      const clean = normalizeUsername(input);
+      if (!clean || clean.length < 2) return;
+      activeUsername = clean;
+      state = loadStateForUsername(clean);
+      setActiveUsername(clean);
+      selectedDateKey = toDateKey(new Date());
+      showPostSetupGuide = false;
+      if (state.isConfigured) {
+        showMainApp();
+      } else {
+        syncStep1InputsFromState();
+        showFlowStep(1);
+      }
+    });
+  }
+
+  const exportBackupBtn = document.getElementById('exportBackupBtn');
+  if (exportBackupBtn) {
+    exportBackupBtn.addEventListener('click', () => {
+      const payload = {
+        app: 'wazna',
+        exportedAt: new Date().toISOString(),
+        username: state.username || activeUsername || 'user',
+        state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wazna-${payload.username}-${toDateKey(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  const importBackupBtn = document.getElementById('importBackupBtn');
+  const importBackupFileInput = document.getElementById('importBackupFileInput');
+  if (importBackupBtn && importBackupFileInput) {
+    importBackupBtn.addEventListener('click', () => {
+      importBackupFileInput.click();
+    });
+
+    importBackupFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const importedState = parsed && parsed.state ? parsed.state : parsed;
+          const targetUser = normalizeUsername(parsed?.username || importedState?.username || activeUsername || 'user');
+          activeUsername = targetUser;
+          state = mergeStateWithDefaults(importedState, targetUser);
+          state.isConfigured = true;
+          saveState();
+          showMainApp();
+        } catch {
+          // تجاهل الملف التالف
+        }
+        importBackupFileInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+  }
+
   document.getElementById('resetAllBtn').addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_KEY);
-    state = createDefaultState();
+    const cleanUser = normalizeUsername(state.username || activeUsername);
+    if (cleanUser) {
+      localStorage.removeItem(getUserStorageKey(cleanUser));
+    }
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    state = createDefaultState(cleanUser);
     selectedDateKey = toDateKey(new Date());
     showPostSetupGuide = false;
     syncStep1InputsFromState();
@@ -1323,7 +1525,7 @@
   syncStep1InputsFromState();
   setTimeout(() => {
     splashScreen.classList.add('hidden');
-    if (state.isConfigured) {
+    if (activeUsername && state.isConfigured) {
       showMainApp();
     } else {
       showFlowStep(1);
