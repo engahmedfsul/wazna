@@ -430,14 +430,14 @@
     <img src="coach.png" alt="صورة الكوتش" class="coach-fab-img" />
   </button>
 
-  <!-- نافذة محادثة الكوتش (شاشة شات مستقلة شبيهة بـ Gemini) -->
+  <!-- نافذة محادثة الكوتش (شاشة شات مستقلة) -->
   <div id="coachModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
     <div class="modal-card coach-modal-card">
       <div class="modal-head">
         <div class="coach-modal-brand">
           <img src="coach.png" alt="صورة الكوتش" class="coach-avatar-mini" />
           <div>
-            <h3 id="coachModalTitle">محادثة المدرب</h3>
+            <h3 id="coachModalTitle">مدرب وزنة الذكي</h3>
             <p class="coach-status-msg" id="coachStatusMsg"></p>
           </div>
         </div>
@@ -456,20 +456,20 @@
       <form id="coachChatForm" class="coach-custom-box">
         <label for="coachCustomInput">اكتب رسالتك للمدرب</label>
         <div class="coach-custom-row">
-          <input type="text" id="coachCustomInput" placeholder="اكتب سؤالك هنا..." autocomplete="off" />
+          <input type="text" id="coachCustomInput" placeholder="اسأل عن سعراتك، أكلك، أو تمرينك..." autocomplete="off" />
           <button type="submit" class="charcoal-btn" id="askCustomCoachBtn">إرسال</button>
         </div>
       </form>
 
       <details class="coach-ai-settings">
-        <summary>ربط ذكاء اصطناعي (Gemini API - اختياري)</summary>
+        <summary>إعدادات ربط Groq AI</summary>
         <div class="form-group">
-          <label for="geminiApiKeyInput">مفتاح Gemini API (يُحفظ على جهازك فقط)</label>
-          <input type="password" id="geminiApiKeyInput" placeholder="AIza..." autocomplete="off" />
+          <label for="groqApiKeyInput">مفتاح Groq API (يُحفظ على جهازك فقط)</label>
+          <input type="password" id="groqApiKeyInput" placeholder="gsk_..." autocomplete="off" />
         </div>
         <div class="coach-ai-actions">
-          <button type="button" class="outline-charcoal-btn no-margin" id="saveGeminiKeyBtn">حفظ المفتاح</button>
-          <button type="button" class="text-link-btn" id="clearGeminiKeyBtn">حذف المفتاح</button>
+          <button type="button" class="outline-charcoal-btn no-margin" id="saveGroqKeyBtn">حفظ المفتاح</button>
+          <button type="button" class="text-link-btn" id="clearGroqKeyBtn">حذف المفتاح</button>
         </div>
       </details>
     </div>
