@@ -785,6 +785,7 @@
     if (accountLabelEl) {
       accountLabelEl.textContent = '';
       accountLabelEl.classList.add('hidden');
+      accountLabelEl.remove();
     }
 
     document.getElementById('heroCurrentWeight').textContent = `${currentW}`;
