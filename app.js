@@ -111,6 +111,7 @@
     const todayKey = toDateKey(new Date());
     return {
       phone,
+      hideSavedPhoneLabel: true,
       isConfigured: false,
       userName: '',
       gender: 'male',
@@ -151,6 +152,7 @@
       ...fallback,
       ...(parsed && typeof parsed === 'object' ? parsed : {}),
       phone: normalizePhone(parsed?.phone || phone),
+      hideSavedPhoneLabel: true,
       userName: typeof parsed?.userName === 'string' ? parsed.userName : '',
       dailyLogs: parsed && typeof parsed.dailyLogs === 'object' && parsed.dailyLogs !== null
         ? parsed.dailyLogs
@@ -277,6 +279,7 @@
     if (cleanPhone) {
       activePhone = cleanPhone;
       state.phone = cleanPhone;
+      state.hideSavedPhoneLabel = true;
       setActivePhone(cleanPhone);
       localStorage.setItem(getPhoneStorageKey(cleanPhone), JSON.stringify(state));
       void syncStateToCloud(state);
@@ -564,6 +567,7 @@
 
     activePhone = cleanPhone;
     state.phone = cleanPhone;
+    state.hideSavedPhoneLabel = true;
     state.userName = userName;
     state.age = age;
     state.height = height;
@@ -687,6 +691,7 @@
     }
 
     state.isConfigured = true;
+    state.hideSavedPhoneLabel = true;
     state.plateauAdviceDismissed = false;
     selectedDateKey = todayKey;
     showPostSetupGuide = true;
@@ -778,7 +783,8 @@
 
     const accountLabelEl = document.getElementById('currentAccountLabel');
     if (accountLabelEl) {
-      accountLabelEl.textContent = `رقم الجوال المحفوظ: ${state.phone || activePhone || 'غير محدد'}`;
+      accountLabelEl.textContent = '';
+      accountLabelEl.classList.add('hidden');
     }
 
     document.getElementById('heroCurrentWeight').textContent = `${currentW}`;
@@ -861,6 +867,7 @@
 
       activePhone = clean;
       state = loadStateForPhone(clean);
+      state.hideSavedPhoneLabel = true;
       setActivePhone(clean);
       selectedDateKey = toDateKey(new Date());
       showPostSetupGuide = false;
@@ -870,6 +877,7 @@
       }
 
       if (state.isConfigured) {
+        saveState();
         showMainApp();
       } else {
         syncStep1InputsFromState();
@@ -916,6 +924,7 @@
           activePhone = targetPhone;
           state = mergeStateWithDefaults(importedState, targetPhone);
           state.isConfigured = true;
+          state.hideSavedPhoneLabel = true;
           saveState();
           showMainApp();
         } catch {
