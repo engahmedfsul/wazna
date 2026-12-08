@@ -6,6 +6,7 @@
   const GROQ_MODEL = 'openai/gpt-oss-120b';
   const SUPABASE_URL = 'https://fsoqumyagjkambcbdiqu.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_9dA1Ul97bsMOT_Nzr1ptwg_JKeN6eer';
+  const COACH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/coach-chat`;
   const WEEKDAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const GOAL_NAMES = {
@@ -1481,14 +1482,6 @@
   }
 
   async function resolveCoachReply(questionText, presetId) {
-    const apiKey = getSavedGroqKey();
-    if (!apiKey) {
-      if (presetId) {
-        return { reply: coachAnswer(presetId), usedAi: false };
-      }
-      return { reply: buildLocalCoachReply(questionText), usedAi: false };
-    }
-
     const dayLog = ensureDayLog(selectedDateKey);
     const remaining = Math.max(0, state.dailyTargetCalories - dayLog.calories);
 
@@ -1509,6 +1502,57 @@
 
     if (messages[messages.length - 1]?.content !== questionText) {
       messages.push({ role: 'user', content: questionText });
+    }
+
+    if (hasCloudConfig()) {
+      try {
+        const edgeRes = await fetch(COACH_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            messages,
+            temperature: 0.6,
+            max_tokens: 700
+          })
+        });
+
+        const edgeData = await edgeRes.json();
+        if (!edgeRes.ok) {
+          throw new Error(edgeData?.error || `coach-chat (${edgeRes.status})`);
+        }
+
+        const text = edgeData?.choices?.[0]?.message?.content?.trim();
+        if (!text) {
+          throw new Error('لم يرد المدرب بنص واضح.');
+        }
+
+        return {
+          reply: {
+            title: '',
+            body: text,
+            points: []
+          },
+          usedAi: true
+        };
+      } catch (edgeErr) {
+        const localKey = getSavedGroqKey();
+        if (!localKey) {
+          throw edgeErr;
+        }
+      }
+    }
+
+    const apiKey = getSavedGroqKey();
+    if (!apiKey) {
+      if (presetId) {
+        return { reply: coachAnswer(presetId), usedAi: false };
+      }
+      return { reply: buildLocalCoachReply(questionText), usedAi: false };
     }
 
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -1576,7 +1620,7 @@
     } catch (err) {
       const reason = err?.message || 'تعذر الاتصال بالخادم';
       setCoachStatus(`تنبيه: ${reason}`);
-      pushSessionMessage('bot', `تعذر إتمام الطلب المباشر الآن (${reason}). تأكد من صحة مفتاح Groq واتصال الإنترنت.`);
+      pushSessionMessage('bot', `تعذر إتمام الطلب المباشر الآن (${reason}). تأكد من إعداد GROQ_API_KEY في Supabase أو اتصال الإنترنت.`);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       if (inputEl && hasStartedSession) inputEl.focus();
@@ -1589,7 +1633,7 @@
     if (keyInput) {
       keyInput.value = getSavedGroqKey();
     }
-    setCoachStatus(getSavedGroqKey() ? 'متصل • إجابات مخصصة لخطتك' : 'جاهز لمساعدتك');
+    setCoachStatus(hasCloudConfig() || getSavedGroqKey() ? 'متصل • إجابات مخصصة لخطتك' : 'جاهز لمساعدتك');
 
     startFreshCoachSession();
     modal.classList.remove('hidden');
